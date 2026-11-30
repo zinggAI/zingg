@@ -84,7 +84,8 @@ public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
             ZFrame<D, R, C> markedRecords = context.getPipeUtil().read(false, false,
                     documenter.getModelHelper().getTrainingDataMarkedPipe(docArguments));
             for (String column : markedRecords.columns()) {
-                if (!column.startsWith(ColName.COL_PREFIX)) {
+                // engines such as Snowflake return column names in upper case
+                if (!column.toLowerCase().startsWith(ColName.COL_PREFIX)) {
                     assertTrue(modelDoc.contains(column.toUpperCase()), "model document is missing field " + column);
                 }
             }
