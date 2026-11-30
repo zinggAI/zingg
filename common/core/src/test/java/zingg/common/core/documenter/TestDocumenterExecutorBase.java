@@ -2,30 +2,28 @@ package zingg.common.core.documenter;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.rmi.NoSuchObjectException;
-
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import zingg.common.client.ClientOptions;
-import zingg.common.client.arguments.ArgumentServiceImpl;
-import zingg.common.client.arguments.IArgumentService;
+import zingg.common.client.FieldDefinition;
+import zingg.common.client.ZFrame;
+import zingg.common.client.util.ColName;
 import zingg.common.client.arguments.model.Arguments;
 import zingg.common.client.arguments.model.IArguments;
-import zingg.common.client.pipe.FilePipe;
-import zingg.common.client.pipe.Pipe;
 import zingg.common.client.ZinggClientException;
 import zingg.common.core.context.Context;
 import zingg.common.core.executor.Documenter;
 
 /**
  * Tests the Documenter executor end to end: running {@link Documenter#execute()}
- * against a prepared model fixture should produce both the model and data HTML
- * documents on disk.
+ * against a prepared model fixture should produce both the model and data documents.
+ *
+ * Doc locations come from the engine's model helper, and each engine decides how to
+ * check and clean them (files for Spark, tables or stages for others), so nothing here
+ * assumes the docs are local files.
  */
 public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
 
@@ -44,42 +42,56 @@ public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
     /** each engine (Spark, etc.) supplies its own initialised executor */
     protected abstract Documenter<S, D, R, C, T> getDocumenter() throws ZinggClientException;
 
+    /** true if the engine has a document at this location */
+    protected abstract boolean documentExists(String location) throws Exception;
+
+    /** removes the document at this location, if there is one */
+    protected abstract void deleteDocument(String location) throws Exception;
+
+    /** returns the content of the document at this location */
+    protected abstract String readDocument(String location) throws Exception;
+
     @BeforeEach
-    public void setUp() throws NoSuchObjectException, ZinggClientException {
-        String configPath = getClass().getResource("../../../../documenter/config.json").getFile();
-        IArgumentService<Arguments> argsUtil = new ArgumentServiceImpl<>(Arguments.class);
-        docArguments = argsUtil.loadArguments(configPath);
-        // point zinggDir at the prepared model fixture under test resources
-        String zinggDirPath = getClass().getResource("../../../../" + docArguments.getZinggDir()).getFile();
-        docArguments.setZinggDir(zinggDirPath);
-        // point the input data at the test csv so the data document is generated
-        Pipe[] dataPipeArr = docArguments.getData();
-        String dataFile = getClass().getResource("../../../../documenter/test.csv").getFile();
-        for (int i = 0; i < dataPipeArr.length; i++) {
-            dataPipeArr[i].setProp(FilePipe.PATH, dataFile);
-        }
+    public void setUp() throws ZinggClientException {
+        docArguments = DocumenterTestArguments.get(getClass());
     }
 
     @Test
     public void testExecuteGeneratesModelAndDataDocuments() throws Throwable {
         Documenter<S, D, R, C, T> documenter = getDocumenter();
 
-        String modelDocFile = documenter.getModelHelper().getZinggModelDocFile(docArguments);
-        String dataDocFile = documenter.getModelHelper().getZinggDataDocFile(docArguments);
+        String modelDocLocation = documenter.getModelHelper().getZinggModelDocFile(docArguments);
+        String dataDocLocation = documenter.getModelHelper().getZinggDataDocFile(docArguments);
 
-        // start clean so a stale file from a previous run cannot make the test lie
-        Files.deleteIfExists(Paths.get(modelDocFile));
-        Files.deleteIfExists(Paths.get(dataDocFile));
+        // start clean so a stale doc from a previous run cannot make the test lie
+        deleteDocument(modelDocLocation);
+        deleteDocument(dataDocLocation);
 
         try {
             documenter.execute();
 
-            assertTrue(Files.exists(Paths.get(modelDocFile)), "model document was not generated");
-            assertTrue(Files.exists(Paths.get(dataDocFile)), "data document was not generated");
+            assertTrue(documentExists(modelDocLocation), "model document was not generated");
+            assertTrue(documentExists(dataDocLocation), "data document was not generated");
+
+            // the docs must describe the fields, not just exist
+            String modelDoc = readDocument(modelDocLocation);
+            String dataDoc = readDocument(dataDocLocation);
+            // the data document lists every field of the input data
+            for (FieldDefinition fd : docArguments.getFieldDefinition()) {
+                assertTrue(dataDoc.contains(fd.getFieldName()), "data document is missing field " + fd.getFieldName());
+            }
+            // the model document shows the columns of the labelled pairs, in upper case
+            ZFrame<D, R, C> markedRecords = context.getPipeUtil().read(false, false,
+                    documenter.getModelHelper().getTrainingDataMarkedPipe(docArguments));
+            for (String column : markedRecords.columns()) {
+                if (!column.startsWith(ColName.COL_PREFIX)) {
+                    assertTrue(modelDoc.contains(column.toUpperCase()), "model document is missing field " + column);
+                }
+            }
         } finally {
-            // do not leave generated documents behind in the source tree
-            Files.deleteIfExists(Paths.get(modelDocFile));
-            Files.deleteIfExists(Paths.get(dataDocFile));
+            // do not leave generated docs behind in the source tree
+            deleteDocument(modelDocLocation);
+            deleteDocument(dataDocLocation);
         }
     }
 }

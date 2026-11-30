@@ -1,5 +1,9 @@
 package zingg.spark.core.documenter;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.spark.sql.Column;
@@ -40,5 +44,21 @@ public class TestSparkDocumenterExecutor
         SparkDocumenter documenter = new SparkDocumenter(zinggSparkContext);
         documenter.init(docArguments, sparkSession, new ClientOptions());
         return documenter;
+    }
+
+    /** Spark writes the docs as local html files */
+    @Override
+    protected boolean documentExists(String location) {
+        return Files.exists(Paths.get(location));
+    }
+
+    @Override
+    protected void deleteDocument(String location) throws IOException {
+        Files.deleteIfExists(Paths.get(location));
+    }
+
+    @Override
+    protected String readDocument(String location) throws IOException {
+        return Files.readString(Paths.get(location));
     }
 }

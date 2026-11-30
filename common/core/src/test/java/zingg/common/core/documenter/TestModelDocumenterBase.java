@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.rmi.NoSuchObjectException;
 import java.util.Collections;
 import java.util.Map;
 
@@ -16,8 +15,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import zingg.common.client.arguments.ArgumentServiceImpl;
-import zingg.common.client.arguments.IArgumentService;
 import zingg.common.client.arguments.model.Arguments;
 import zingg.common.client.ClientOptions;
 import zingg.common.client.arguments.model.IArguments;
@@ -41,12 +38,8 @@ public abstract class TestModelDocumenterBase<S,D,R,C,T> {
 	}
 	
 	@BeforeEach
-	public void setUp() throws NoSuchObjectException, ZinggClientException {
-		String configPath = getClass().getResource("../../../../documenter/config.json").getFile();
-		IArgumentService<Arguments> argsUtil = new ArgumentServiceImpl<>(Arguments.class);
-		docArguments = argsUtil.loadArguments(configPath);
-		String zinggDirPath = getClass().getResource("../../../../"+docArguments.getZinggDir()).getFile();
-		docArguments.setZinggDir(zinggDirPath);
+	public void setUp() throws ZinggClientException {
+		docArguments = DocumenterTestArguments.get(getClass());
 	}
 
     @Test
