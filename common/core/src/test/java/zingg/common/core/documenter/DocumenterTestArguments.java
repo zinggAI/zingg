@@ -14,8 +14,8 @@ import zingg.common.client.pipe.Pipe;
 
 /**
  * Builds the arguments for the documenter tests in code.
- * Resources are looked up relative to the given test class, so each engine
- * module uses its own copy of the model fixture and test csv.
+ * Resources are looked up from the classpath root of the given test class, so each
+ * engine module uses its own copy of the model fixture and test csv.
  */
 public class DocumenterTestArguments {
 
@@ -29,7 +29,7 @@ public class DocumenterTestArguments {
     public static IArguments get(Class<?> testClass) throws ZinggClientException {
         Arguments args = new Arguments();
         args.setModelId(MODEL_ID);
-        args.setZinggDir(testClass.getResource("../../../../models").getFile());
+        args.setZinggDir(testClass.getClassLoader().getResource("models").getFile());
         args.setNumPartitions(4);
         args.setLabelDataSampleSize(0.5f);
         args.setFieldDefinition(getFieldDefinitions());
@@ -58,7 +58,7 @@ public class DocumenterTestArguments {
         Pipe dataPipe = new Pipe();
         dataPipe.setName("test");
         dataPipe.setFormat("csv");
-        dataPipe.setProp(FilePipe.PATH, testClass.getResource("../../../../documenter/test.csv").getFile());
+        dataPipe.setProp(FilePipe.PATH, testClass.getClassLoader().getResource("documenter/test.csv").getFile());
         dataPipe.setProp(FilePipe.DELIMITER, ",");
         dataPipe.setProp(FilePipe.HEADER, "false");
         dataPipe.setSchema(DATA_SCHEMA);
