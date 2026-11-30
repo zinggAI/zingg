@@ -7,7 +7,6 @@ import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import zingg.common.client.ClientOptions;
 import zingg.common.client.FieldDefinition;
 import zingg.common.client.ZFrame;
 import zingg.common.client.util.ColName;
@@ -22,8 +21,8 @@ import zingg.common.core.executor.Documenter;
  * against a prepared model fixture should produce both the model and data documents.
  *
  * Doc locations come from the engine's model helper, and each engine decides how to
- * check and clean them (files for Spark, tables or stages for others), so nothing here
- * assumes the docs are local files.
+ * check and clean them (local files for Spark and Snowflake, folders of part files for
+ * enterprise Spark), so nothing here assumes the docs are local files.
  */
 public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
 
