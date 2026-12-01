@@ -112,6 +112,39 @@ def install_jar(w: WorkspaceClient, cluster_id: str, jar_volume_path: str,
     w.libraries.install(cluster_id=cluster_id, libraries=[Library(jar=jar_volume_path)])
 
 
+def upload_bundled_folder(w: WorkspaceClient, local_folder: str, volume_folder: str,
+                          user_name: str) -> tuple[int, int]:
+    """Copies every file under local_folder (part of the app's own files) to
+    volume_folder in a Unity Catalog Volume, keeping the folder layout.
+
+    Never overwrites an existing file. Returns (uploaded, skipped) counts.
+    """
+    from databricks.sdk.errors import NotFound
+
+    volume_folder = posixpath.normpath(volume_folder)
+    if not volume_folder.startswith("/Volumes/"):
+        raise ValueError(f"volume_folder must start with /Volumes/ (got: {volume_folder})")
+
+    print(f"AUDIT user={user_name} action=upload_folder target={volume_folder}", flush=True)
+
+    uploaded, skipped = 0, 0
+    for root, _, files in os.walk(local_folder):
+        for name in files:
+            local_path = os.path.join(root, name)
+            rel_path = os.path.relpath(local_path, local_folder).replace(os.sep, "/")
+            target_path = f"{volume_folder}/{rel_path}"
+            try:
+                w.files.get_metadata(target_path)
+                skipped += 1
+                continue
+            except NotFound:
+                pass
+            with open(local_path, "rb") as f:
+                w.files.upload(target_path, io.BytesIO(f.read()), overwrite=False)
+            uploaded += 1
+    return uploaded, skipped
+
+
 def restart_cluster(w: WorkspaceClient, cluster_id: str, user_name: str, groups: set) -> str:
     """Starts or restarts the given cluster, whichever is correct for its
     current state. Uses the SDK's own ensure_cluster_is_running() helper,

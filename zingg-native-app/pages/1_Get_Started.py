@@ -3,6 +3,7 @@ import streamlit as st
 from utils.db_client import (
     get_workspace_client, get_current_user, list_clusters, check_jar_installed,
     install_jar, restart_cluster, restart_running_cluster, deploy_notebook_set,
+    upload_bundled_folder,
 )
 
 st.set_page_config(page_title="Get Started", layout="wide")
@@ -12,6 +13,12 @@ APP_NAME = "zingg"
 
 JAR_RELATIVE_PATH = "artifacts/zingg-0.7.0.jar"
 JAR_VERSION = "0.7.0"
+
+# Sample data (Febrl 120k) and a model trained on it with Zingg OSS 0.7.0.
+# Each local folder is copied to <volume>/<same folder name>.
+SAMPLE_FOLDERS = ["artifacts/models", "artifacts/data"]
+SAMPLE_MODEL_ID = "febrl120k"
+SAMPLE_DATA_FILE = "data/febrl120k.csv.gz"
 
 # 02/03/04 each start with "%run ./01-SettingUp-Zingg", so all four must be
 # deployed together into the same folder, with these exact filenames.
@@ -131,7 +138,30 @@ with col_b:
                 st.error(f"Could not restart cluster: {e}")
 
 st.divider()
-st.subheader("3. Working with notebooks")
+st.subheader("3. Get sample data and model")
+
+st.caption("This copies the Febrl sample data (120,000 records) and a model trained on it "
+           "to the same Volume as the JAR. Files that already exist are not overwritten.")
+
+volume_root = jar_folder.rstrip("/")
+st.markdown(f"""
+- Data: `{volume_root}/{SAMPLE_DATA_FILE}`
+- Model: `zinggDir = "{volume_root}/models"`, `modelId = "{SAMPLE_MODEL_ID}"`
+""")
+
+if st.button("Upload sample data and model", type="primary"):
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for folder in SAMPLE_FOLDERS:
+        target = f"{volume_root}/{os.path.basename(folder)}"
+        try:
+            uploaded, skipped = upload_bundled_folder(
+                w, os.path.join(app_dir, folder), target, user_name)
+            st.success(f"{target}: {uploaded} files uploaded, {skipped} already there.")
+        except Exception as e:
+            st.error(f"Could not upload to {target}: {e}")
+
+st.divider()
+st.subheader("4. Working with notebooks")
 
 st.caption("This saves all four Zingg notebooks together in one folder, so they can "
            "find each other. Use a new folder each time you want a fresh copy. "
