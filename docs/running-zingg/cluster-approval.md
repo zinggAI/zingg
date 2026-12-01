@@ -129,20 +129,20 @@ Check these before you run the approve phase:
 
 ### Configure
 
-The approve phase needs the same base configuration as your match phase, plus the following.
+The approve phase needs the same base configuration as your match phase, along with the following.
 
 All of these fields are mandatory.
 
 | Field       | What it is |
 |-------------| --- |
-| `config`    | The parent configuration: the same Zingg config file you used for the match phase. The approve phase uses its field definitions, primary key, model and output. |
+| `config`    | The same Zingg config file you used for the match phase.|
 | `approval`  | The pipe with the assignments. |
-| `user`      | The approver recorded for every assignment that has no `z_approved_by` of its own. It cannot be blank. |
+| `user`      | The approver recorded for every assignment that has no `z_approved_by` of its own. |
 | `outputTmp` | A temporary location Zingg uses while writing the result. |
 
 {% tabs %}
 {% tab title="Enterprise Python" %}
-The Python API for the approve phase will be documented when the feature is released.
+The Python API for the approve phase will be documented soon.
 {% endtab %}
 
 {% tab title="Enterprise JSON" %}
@@ -176,7 +176,7 @@ To run with the command line on Spark, create an `approveConf.json` file:
 }
 ```
 
-`config` is the parent configuration, the same `config.json` you used for the match phase. The `schema` lists the columns of your assignments, with the types described in [the assignments](#the-assignments). Leave out `ZINGG_ID`, `z_approved` or `z_approved_by` if you do not need them. The primary key column (`id` here) is the only one you cannot leave out.
+The `schema` lists the columns of your assignments, with the types described in [the assignments](#the-assignments). You may leave out `ZINGG_ID`, `z_approved` or `z_approved_by` if you do not need them.
 
 **Run With**
 
@@ -187,7 +187,7 @@ To run with the command line on Spark, create an `approveConf.json` file:
   <optional --properties-file path to zingg.conf>
 ```
 
-The output is changed in place, at the output location of your `config.json`. There is no separate output location for approval.
+The output is changed in place, at the output location of your `config.json`.
 {% endtab %}
 
 {% tab title="Enterprise Snowflake" %}
