@@ -98,10 +98,6 @@ rec-1050,,-1,Harry
 * `rec-1044` and `rec-1045` are moved together into a brand new cluster. Their approver is empty, so it is filled in from the `user` in the configuration.
 * `rec-1050` stays where it is and has its approval taken away.
 
-{% hint style="info" icon="right-long" %}
-A record which only has its approval changed, without moving, does not need to be scored again. Only the clusters that gained or lost a record are.
-{% endhint %}
-
 ### What approval writes to the output
 
 Approval adds or updates these columns in the output:
