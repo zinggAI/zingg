@@ -64,7 +64,7 @@
 * [Run Incremental Matching](running-zingg/run-incremental-matching.md)
 * [Reassign Zingg ID](running-zingg/reassign-zingg-id.md)
 * [Lookup Data](running-zingg/lookup-data.md)
-* [Cluster Approval](running-zingg/cluster-approval.md)
+* [Approve Records](running-zingg/cluster-approval.md)
 * [Compare Model Results](running-zingg/compare-model-results.md)
 * [Knowledge Graph](running-zingg/knowledge-graph.md)
 * [Standardize Fields and Results](running-zingg/standardize-fields-and-results.md)
