@@ -14,10 +14,8 @@ APP_NAME = "zingg"
 JAR_VERSION = "0.7.0"
 JAR_RELATIVE_PATH = f"artifacts/zingg-{JAR_VERSION}.jar"
 
-# Sample data (Febrl 120k) and a model trained on it with Zingg OSS.
-# Each local folder is copied to <volume>/<same folder name>.
-SAMPLE_FOLDERS = ["artifacts/models", "artifacts/data"]
-SAMPLE_MODEL_ID = "febrl120k"
+# Sample data (Febrl 120k). Each local folder is copied to <volume>/<same folder name>.
+SAMPLE_FOLDERS = ["artifacts/data"]
 SAMPLE_DATA_FILE = "data/febrl120k.csv.gz"
 
 # 02/03/04 each start with "%run ./01-SettingUp-Zingg", so all four must be
@@ -138,18 +136,17 @@ with col_b:
                 st.error(f"Could not restart cluster: {e}")
 
 st.divider()
-st.subheader("3. Get sample data and model")
+st.subheader("3. Get sample data")
 
-st.caption("This copies the Febrl sample data (120,000 records) and a model trained on it "
+st.caption("This copies the Febrl sample data (120,000 records) "
            "to the same Volume as the JAR. Files that already exist are not overwritten.")
 
 volume_root = jar_folder.rstrip("/")
 st.markdown(f"""
 - Data: `{volume_root}/{SAMPLE_DATA_FILE}`
-- Model: `zinggDir = "{volume_root}/models"`, `modelId = "{SAMPLE_MODEL_ID}"`
 """)
 
-if st.button("Upload sample data and model", type="primary"):
+if st.button("Upload sample data", type="primary"):
     app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for folder in SAMPLE_FOLDERS:
         target = f"{volume_root}/{os.path.basename(folder)}"
