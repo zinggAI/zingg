@@ -15,7 +15,3 @@ updates:
       # --- provided scope: supplied by the Spark runtime, not shipped by Zingg ---
       - dependency-name: "org.apache.spark:*"
       - dependency-name: "org.scala-lang:*"
-      - dependency-name: "com.fasterxml.jackson.core:jackson-core"
-      - dependency-name: "com.fasterxml.jackson.core:jackson-databind"
-      # NOTE: jackson-annotations is `compile` scope (shipped in the jar) — do
-      # NOT ignore it; its alerts are real and actionable.
