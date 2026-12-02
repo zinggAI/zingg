@@ -72,10 +72,10 @@ influence matching.
 
 </details>
 
-### TODO
+### Improve blocking for missed matches
 
 1. Add more labeled training pairs of the type being missed. Focus on pairs that represent the variation patterns missing from your current training set.
-2. Review your field match types. Fields marked `DONT_US`E are excluded from blocking as well as similarity. If a field has a strong identity signal - a consistent identifier that appears across matching records - consider changing it from `DONT_USE` to `FUZZY`.
+2. Review your field match types. Fields marked `DONT_USE` are excluded from blocking as well as similarity. If a field has a strong identity signal - a consistent identifier that appears across matching records - consider changing it from `DONT_USE` to `FUZZY`.
 3. Check whether missed pairs share a common characteristic. If all missed pairs have empty values in a key field, empty fields cannot contribute to blocking. Either remove that field from your blocking config or improve data completeness upstream.
 4. If standard blocking consistently misses a specific pattern in your data, consider custom blocking functions.
 
@@ -171,3 +171,5 @@ If `verifyBlocking` shows that many known matching pairs are not being blocked t
 * Blocking model concept and how it fits in the pipeline → [Blocking Model](../../zingg-concepts/how-zingg-learns/zingg-models/blocking-model.md)
 * Custom blocking functions for advanced tuning → [Custom Blocking and Similarity](/broken/pages/DWdyf7az3MmhJaVca3k7)
 {% endhint %}
+
+{# TODO: review the steps for missed matches. #}
