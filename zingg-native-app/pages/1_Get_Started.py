@@ -11,10 +11,10 @@ st.title("Get Started")
 
 APP_NAME = "zingg"
 
-JAR_RELATIVE_PATH = "artifacts/zingg-0.7.0.jar"
 JAR_VERSION = "0.7.0"
+JAR_RELATIVE_PATH = f"artifacts/zingg-{JAR_VERSION}.jar"
 
-# Sample data (Febrl 120k) and a model trained on it with Zingg OSS 0.7.0.
+# Sample data (Febrl 120k) and a model trained on it with Zingg OSS.
 # Each local folder is copied to <volume>/<same folder name>.
 SAMPLE_FOLDERS = ["artifacts/models", "artifacts/data"]
 SAMPLE_MODEL_ID = "febrl120k"
