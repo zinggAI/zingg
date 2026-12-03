@@ -16,5 +16,5 @@ Multiple match types can be assigned to a single field, separated by commas.
 {% hint style="success" icon="right-long" %}
 **Read More:**
 
-[Configure Zingg](../../../../running-zingg/configure-zingg.md) (full field definition setup in notebook 01) | Match types reference (Section 7) | Concepts glossary
+[Configure Zingg](../../../../running-zingg/configure-zingg.md) (full field definition setup in the notebook 01) | Match types reference (Section 7) | Concepts glossary
 {% endhint %}
