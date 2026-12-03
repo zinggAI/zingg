@@ -36,8 +36,8 @@ public abstract class MatchThresholdBasedExecutorTester<S, D, R, C, T> extends E
             }
             LOG.info("total number of matches discovered, " + matchCount);
             LOG.info("total number of non-matches discovered, " + notAMatchCount);
-        } catch (Exception | ZinggClientException exception) {
-            throw new ZinggException("Exception occurred while running threshold based runner, " + exception.getMessage());
+        } catch (Exception | ZinggClientException e) {
+            throw new ZinggException("Exception occurred while running threshold based runner, " + e.getMessage(), e);
         }
     }
 
