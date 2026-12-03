@@ -18,7 +18,7 @@ JAR_RELATIVE_PATH = f"artifacts/zingg-{JAR_VERSION}.jar"
 # Each local folder is copied to <volume>/<same folder name>.
 SAMPLE_FOLDERS = ["artifacts/models", "artifacts/data"]
 SAMPLE_MODEL_ID = "febrl120k"
-SAMPLE_DATA_FILE = "data/febrl120k.csv.gz"
+SAMPLE_DATA_FILE = "data/febrl120k.parquet"
 
 # 02/03/04 each start with "%run ./01-SettingUp-Zingg", so all four must be
 # deployed together into the same folder, with these exact filenames.
