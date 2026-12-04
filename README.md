@@ -74,6 +74,12 @@ docker run -it zingg/zingg bash
 
 Check the [step by step guide](https://docs.zingg.ai/zingg/running-zingg/step-by-step-guide) for more details.
 
+## Agentic Entity Resolution
+
+Run Zingg from your AI coding agent. The [zingg-agentic-entity-resolution](https://github.com/zinggAI/zingg-agentic-entity-resolution) skill and plugin, packaged for Claude Code, Codex, Gemini CLI and Grok, connects to your data source, profiles it, writes the Zingg config, labels training pairs, trains, matches and reports the duplicates, end to end in Docker. It is an early release; the repository lists what has been tested.
+
+[![Zingg agentic entity resolution demo](https://img.youtube.com/vi/aGpHjPcFfHw/hqdefault.jpg)](https://www.youtube.com/watch?v=aGpHjPcFfHw)
+
 ## Connectors
 
 Zingg connects, reads and writes to most on-premise and cloud data sources. Zingg runs on any private or cloud based Spark service.
