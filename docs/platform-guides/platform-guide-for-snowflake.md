@@ -210,8 +210,6 @@ When the `.pem` key file is included in the zip, Lambda extracts it to `/var/tas
 A successful test returns `HTTP 200` and `Started phase: findTrainingData`. Monitor progress via `tail -f logfile.txt` on EC2.
 {% endhint %}
 
-_**IMAGE TO BE ADDED — AWS Lambda function test screen showing a successful HTTP 200 response with the "Started phase: findTrainingData" body. Tanwi to check with team for screenshot this from a live Lambda test run and add here. Caption: "Lambda function test returning HTTP 200 — Zingg phase started successfully."**_
-
 ### **Step 5: Connect Lambda to Snowflake via external function**
 
 1. Create a new IAM role. Entity type: **Another AWS account**. Specify your AWS Account ID.
@@ -443,3 +441,5 @@ scripts/zingg.sh --phase label --conf input/<config>.json --properties-file inpu
 ```
 {% endtab %}
 {% endtabs %}
+
+{# Step 4, after the test hint: Tanwi, add a screenshot from a live Lambda test run showing HTTP 200 and "Started phase: findTrainingData". Caption: "Lambda function test returning HTTP 200 — Zingg phase started successfully." #}
