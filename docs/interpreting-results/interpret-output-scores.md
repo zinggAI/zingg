@@ -107,10 +107,6 @@ output.groupBy("ZINGG_ID") \
   .show()
 ```
 {% endtab %}
-
-{% tab title="Enterprise Snowflake" %}
-
-{% endtab %}
 {% endtabs %}
 
 {% hint style="success" icon="right-long" %}
@@ -234,3 +230,5 @@ Review clusters with `Z_MINSCORE` of `0` manually to confirm the full cluster is
 * Explaining how a cluster formed - [Explainability and Statistics](explainability-and-statistics.md)
 * Improving accuracy when results are wrong - [Improve accuracy](../tuning/improve-accuracy/)
 {% endhint %}
+
+{# Add an Enterprise Snowflake tab to "Reading match output in code" when an example is available. #}
