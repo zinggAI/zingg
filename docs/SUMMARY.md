@@ -49,6 +49,7 @@
 
 * [Step-by-Step Overview](running-zingg/step-by-step-guide.md)
 * [Quick Start (Docker)](running-zingg/quick-start-docker.md)
+* [Agentic Entity Resolution](running-zingg/agentic-entity-resolution.md)
 * [Install Zingg](running-zingg/install-zingg.md)
 * [Configure Zingg](running-zingg/configure-zingg.md)
 * [Set Deterministic Matching Conditions](running-zingg/set-deterministic-matching-conditions.md)
