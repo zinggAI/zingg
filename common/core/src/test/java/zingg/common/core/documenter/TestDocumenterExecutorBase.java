@@ -50,9 +50,14 @@ public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
     /** returns the content of the document at this location */
     protected abstract String readDocument(String location) throws Exception;
 
+    /** the engine can return a subclass that changes how the test data is supplied */
+    protected DocumenterTestArguments getTestArguments() {
+        return new DocumenterTestArguments();
+    }
+
     @BeforeEach
     public void setUp() throws ZinggClientException {
-        docArguments = DocumenterTestArguments.get(getClass());
+        docArguments = getTestArguments().get(getClass());
     }
 
     @Test

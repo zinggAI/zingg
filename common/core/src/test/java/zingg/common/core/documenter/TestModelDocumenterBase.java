@@ -39,7 +39,7 @@ public abstract class TestModelDocumenterBase<S,D,R,C,T> {
 	
 	@BeforeEach
 	public void setUp() throws ZinggClientException {
-		docArguments = DocumenterTestArguments.get(getClass());
+		docArguments = new DocumenterTestArguments().get(getClass());
 	}
 
     @Test

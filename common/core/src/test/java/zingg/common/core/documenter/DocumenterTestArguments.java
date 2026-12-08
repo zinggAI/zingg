@@ -16,6 +16,7 @@ import zingg.common.client.pipe.Pipe;
  * Builds the arguments for the documenter tests in code.
  * Resources are looked up from the classpath root of the given test class, so each
  * engine module uses its own copy of the model fixture and test csv.
+ * An engine that does not read csv files can extend this class and override getDataPipe.
  */
 public class DocumenterTestArguments {
 
@@ -23,10 +24,7 @@ public class DocumenterTestArguments {
     private static final String DATA_SCHEMA = "recId string, fname string, lname string, stNo string, add1 string, "
             + "add2 string, city string, state string, areacode string, dob string, ssn string";
 
-    private DocumenterTestArguments() {
-    }
-
-    public static IArguments get(Class<?> testClass) throws ZinggClientException {
+    public IArguments get(Class<?> testClass) throws ZinggClientException {
         Arguments args = new Arguments();
         args.setModelId(MODEL_ID);
         args.setZinggDir(testClass.getClassLoader().getResource("models").getFile());
@@ -54,7 +52,7 @@ public class DocumenterTestArguments {
     }
 
     @SuppressWarnings("rawtypes")
-    private static Pipe getDataPipe(Class<?> testClass) {
+    protected Pipe getDataPipe(Class<?> testClass) throws ZinggClientException {
         Pipe dataPipe = new Pipe();
         dataPipe.setName("test");
         dataPipe.setFormat("csv");
