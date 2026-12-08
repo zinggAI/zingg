@@ -665,5 +665,5 @@ print(f"Redundancy Reduced by: "
 Download the notebooks used in this guide:
 
 * Community notebooks (NB01–04): Download the notebook used in this guide: `github.com/zinggAI/zingg/tree/main/examples/aws-glue`
-{# Enterprise notebooks — TO BE ADDED #}
+<!-- Enterprise notebooks — TO BE ADDED -->
 {% endhint %}

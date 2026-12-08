@@ -23,7 +23,7 @@ Zingg models understand your data, and are not a generic algorithm applied to it
 
 ### Quick reference on which match type for which field
 
-{# TODO: Move this section. #}
+<!-- TODO: Move this section. -->
 
 When you define your field configuration, you choose a match type for each field. Here is a starting point for the most common field types.
 

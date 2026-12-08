@@ -50,4 +50,4 @@ Zingg is a processing tool. GDPR and CCPA compliance obligations apply to how yo
 * [CCPA use case on identity resolution](https://www.zingg.ai/product/entity-resolution-solutions/ccpa)
 {% endhint %}
 
-{# Add the Snowflake storage location for stopwords. #}
+<!-- Add the Snowflake storage location for stopwords. -->

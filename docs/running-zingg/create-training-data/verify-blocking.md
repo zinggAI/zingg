@@ -172,4 +172,4 @@ If `verifyBlocking` shows that many known matching pairs are not being blocked t
 * Custom blocking functions for advanced tuning → [Custom Blocking and Similarity](/broken/pages/DWdyf7az3MmhJaVca3k7)
 {% endhint %}
 
-{# TODO: review the steps for missed matches. #}
+<!-- TODO: review the steps for missed matches. -->

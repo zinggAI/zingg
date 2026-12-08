@@ -442,4 +442,4 @@ scripts/zingg.sh --phase label --conf input/<config>.json --properties-file inpu
 {% endtab %}
 {% endtabs %}
 
-{# Step 4, after the test hint: Tanwi, add a screenshot from a live Lambda test run showing HTTP 200 and "Started phase: findTrainingData". Caption: "Lambda function test returning HTTP 200 — Zingg phase started successfully." #}
+<!-- Step 4, after the test hint: Tanwi, add a screenshot from a live Lambda test run showing HTTP 200 and "Started phase: findTrainingData". Caption: "Lambda function test returning HTTP 200 — Zingg phase started successfully." -->

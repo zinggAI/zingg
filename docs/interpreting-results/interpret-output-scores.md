@@ -231,4 +231,4 @@ Review clusters with `Z_MINSCORE` of `0` manually to confirm the full cluster is
 * Improving accuracy when results are wrong - [Improve accuracy](../tuning/improve-accuracy/)
 {% endhint %}
 
-{# Add an Enterprise Snowflake tab to "Reading match output in code" when an example is available. #}
+<!-- Add an Enterprise Snowflake tab to "Reading match output in code" when an example is available. -->
