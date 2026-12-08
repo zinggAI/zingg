@@ -1,7 +1,7 @@
 ---
 description: >-
-  Configure Zingg pipes for CSV, Parquet, Avro, JSON, TSV, and XML flat file
-  formats.
+  Configure Zingg pipes for CSV, Parquet, Avro, JSON, TSV, and Excel (XLS and
+  XLSX) flat file formats.
 ---
 
 # Connect File Formats
@@ -185,11 +185,93 @@ args.setData(jsonPipe)
 * For JSON Lines (one object per line), no additional props needed.
 {% endhint %}
 {% endtab %}
+{% tab title="Excel (XLS/XLSX)" %}
+Zingg reads and writes `.xls` and `.xlsx` files through the [spark-excel](https://github.com/crealytics/spark-excel) connector. Spark has no built-in Excel support, so add the connector jar to the classpath first.
+
+Both `.xls` and `.xlsx` use the same format string, `com.crealytics.spark.excel`. When writing, the file extension in `location` decides the workbook format.
+
+### Add the spark-excel jar
+
+Pick the artifact that matches your Spark and Scala versions. The coordinate is `com.crealytics:spark-excel_<scala>:<spark>_<connector>`. For Spark 3.5.x and Scala 2.12, use `com.crealytics:spark-excel_2.12:3.5.1_0.20.4`.
+
+Add it to your [runtime properties](../reference/runtime-properties.md) in `zingg.conf`:
+
+```properties
+# Option A - a downloaded jar (plus its transitive dependencies)
+spark.jars=/path/to/spark-excel_2.12-3.5.1_0.20.4.jar
+
+# Option B - let Spark resolve it from Maven
+spark.jars.packages=com.crealytics:spark-excel_2.12:3.5.1_0.20.4
+```
+
+### Python API
+
+```python
+from zingg.client import*
+from zingg.pipes import*
+
+schema = "field1 string, field2 string, field3 string"
+
+excelInput = Pipe("excelInput", "com.crealytics.spark.excel")
+excelInput.addProperty("location", "/path/to/input.xlsx")
+excelInput.addProperty("header", "true")
+excelInput.addProperty("dataAddress", "'Sheet1'!A1")
+excelInput.setSchema(schema)
+args.setData(excelInput)
+
+excelOutput = Pipe("excelOutput", "com.crealytics.spark.excel")
+excelOutput.addProperty("location", "/path/to/output.xlsx")
+excelOutput.addProperty("header", "true")
+excelOutput.addProperty("dataAddress", "'output'!A1")
+args.setOutput(excelOutput)
+```
+
+### JSON Config
+
+```json
+{
+  "data" : [ {
+    "name" : "excelInput",
+    "format" : "com.crealytics.spark.excel",
+    "props" : {
+      "location" : "/path/to/input.xlsx",
+      "header" : "true",
+      "dataAddress" : "'Sheet1'!A1"
+    },
+    "schema" : "field1 string, field2 string, field3 string"
+  } ],
+  "output" : [ {
+    "name" : "excelOutput",
+    "format" : "com.crealytics.spark.excel",
+    "props" : {
+      "location" : "/path/to/output.xlsx",
+      "header" : "true",
+      "dataAddress" : "'output'!A1"
+    }
+  } ]
+}
+```
+
+### Useful props
+
+These are passed straight through to spark-excel.
+
+| Property | Description |
+| --- | --- |
+| `header` | `true` if the first row holds column names. |
+| `dataAddress` | Sheet and starting cell to read or write, for example `'Sheet1'!A1`. Defaults to the first sheet. |
+| `inferSchema` | Infer column types when no `schema` is supplied. An explicit `schema` is more reliable. |
+| `usePlainNumberFormat` | Read numeric cells without scientific or locale formatting. |
+
+{% hint style="info" icon="right-long" %}
+Tested with Spark 3.5.1, Scala 2.12 and `spark-excel_2.12:3.5.1_0.20.4`: a read and write round trip, and an end-to-end `match` run reading from and writing to `.xlsx`.
+{% endhint %}
+{% endtab %}
 {% endtabs %}
 
 <details>
 
-<summary><strong>What about TSV and XLSX?</strong></summary>
+<summary><strong>What about TSV?</strong></summary>
 
 **TSV**
 
@@ -225,10 +307,6 @@ tsvPipe = CsvPipe(
 tsvPipe.addProperty("sep", "\t")
 args.setData(tsvPipe)
 ```
-
-**XLSX**
-
-<!-- _**CHECK WITH SONAL - XLSX is listed as supported on zingg.ai but the connector format string and Python class are not confirmed on any live docs page. Please confirm the XLSX config and whether it is all editions or ENT only.**_ -->
 
 {% hint style="success" icon="right-long" %}
 For files on cloud platforms:
