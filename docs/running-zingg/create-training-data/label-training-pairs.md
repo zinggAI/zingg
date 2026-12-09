@@ -16,7 +16,7 @@ If you already have labeled data from an external source, you can supply it dire
 {% step %}
 ### Step 1: Label
 
-Review each pair presented. Enter your decision: Match (1), No Match (2), or Can't Say (0).
+Review each pair presented. In the Community CLI, enter 0 for No Match, 1 for Match, 2 for Not Sure, or 9 to exit.
 {% endstep %}
 
 {% step %}
