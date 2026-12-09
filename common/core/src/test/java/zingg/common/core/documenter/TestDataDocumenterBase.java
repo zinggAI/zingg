@@ -3,7 +3,6 @@ package zingg.common.core.documenter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.rmi.NoSuchObjectException;
 import java.util.Map;
 
 import org.apache.commons.logging.Log;
@@ -11,13 +10,10 @@ import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import zingg.common.client.arguments.ArgumentServiceImpl;
-import zingg.common.client.arguments.IArgumentService;
 import zingg.common.client.arguments.model.Arguments;
 import zingg.common.client.ClientOptions;
 import zingg.common.client.arguments.model.IArguments;
 import zingg.common.client.ZinggClientException;
-import zingg.common.client.pipe.FilePipe;
 import zingg.common.client.pipe.Pipe;
 import zingg.common.core.context.Context;
 import zingg.common.core.context.IContext;
@@ -38,10 +34,8 @@ public abstract class TestDataDocumenterBase<S,D,R,C,T> {
     protected abstract DataDocumenter<S,D,R,C,T> getDataDocumenter(IContext<S,D,R,C,T> context, IArguments args, ClientOptions options);
 
     @BeforeEach
-	public void setUp() throws NoSuchObjectException, ZinggClientException {
-		String configPath = getClass().getResource("../../../../documenter/config.json").getFile();
-		IArgumentService<Arguments> argsUtil = new ArgumentServiceImpl<>(Arguments.class);
-		docArguments = argsUtil.loadArguments(configPath);
+	public void setUp() throws ZinggClientException {
+		docArguments = new DocumenterTestArguments().get(getClass());
 	}
 
 	@Test
@@ -49,11 +43,6 @@ public abstract class TestDataDocumenterBase<S,D,R,C,T> {
 
 		DataDocumenter<S,D,R,C,T> dataDoc = getDataDocumenter(context, docArguments, new ClientOptions());
 		Pipe[] dataPipeArr = docArguments.getData();
-		
-		for (int i = 0; i < dataPipeArr.length; i++) {
-			String file = getClass().getResource("../../../../documenter/test.csv").getFile();
-			dataPipeArr[i].setProp(FilePipe.PATH, file);
-		}
 		dataDoc.setData(context.getPipeUtil().read(false, false, dataPipeArr));
 
 
