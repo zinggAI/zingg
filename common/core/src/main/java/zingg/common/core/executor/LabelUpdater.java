@@ -1,6 +1,5 @@
 package zingg.common.core.executor;
 
-import java.util.Scanner;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -62,10 +61,9 @@ public abstract class LabelUpdater<S,D,R,C,T> extends Labeller<S,D,R,C,T> {
 		ZFrame<D,R,C> recordsToUpdate = lines;
 		int selectedOption = -1;
 
-		Scanner sc = new Scanner(System.in);
 		do {
 			System.out.print("\n\tPlease enter the cluster id (or 9 to exit): ");
-			String cluster_id = sc.next();
+			String cluster_id = readCliToken();
 			if (cluster_id.equals(QUIT_LABELING.toString())) {
 				LOG.info("User has exit in the middle. Updating the records.");
 				break;
@@ -87,8 +85,6 @@ public abstract class LabelUpdater<S,D,R,C,T> extends Labeller<S,D,R,C,T> {
 			updatedRecords = getUpdatedRecords(updatedRecords, selectedOption, cluster_id, currentPair);
 		} while (selectedOption != QUIT_LABELING);
 
-		sc.close();
-		
 		return writeUpdatedRecords(updatedRecords, recordsToUpdate);
 	}
 

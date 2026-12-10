@@ -1,6 +1,4 @@
 package zingg.common.core.executor;
-
-import java.util.List;
 import java.util.Scanner;
 
 import org.apache.commons.logging.Log;
@@ -16,6 +14,10 @@ import zingg.common.client.util.ColName;
 import zingg.common.client.util.DFObjectUtil;
 import zingg.common.core.preprocess.IPreprocessors;
 import zingg.common.core.util.LabellerUtil;
+import zingg.common.core.executor.labeling.CliInputReader;
+import zingg.common.core.executor.labeling.CliLabelingInteraction;
+import zingg.common.core.executor.labeling.LabelingInteraction;
+import zingg.common.core.executor.labeling.LabelingProcessor;
 
 public abstract class Labeller<S,D,R,C,T> extends ZinggBase<S,D,R,C,T> implements IPreprocessors<S,D,R,C,T> {
 
@@ -26,7 +28,7 @@ public abstract class Labeller<S,D,R,C,T> extends ZinggBase<S,D,R,C,T> implement
 	public static final Log LOG = LogFactory.getLog(Labeller.class);
 	protected ITrainingDataModel<S, D, R, C> trainingDataModel;
 	protected ILabelDataViewHelper<S, D, R, C> labelDataViewHelper;
-	
+	private CliInputReader cliInputReader;
 	public Labeller() {
 		setZinggOption(ZinggOptions.LABEL);
 	}
@@ -77,71 +79,45 @@ public abstract class Labeller<S,D,R,C,T> extends ZinggBase<S,D,R,C,T> implement
 		return unmarkedRecords;
 	}
 
-	public ZFrame<D,R,C> processRecordsCli(ZFrame<D,R,C>  lines) throws ZinggClientException {
-		LOG.info("Processing Records for CLI Labelling");
-		if (lines != null && lines.count() > 0) {
-			getLabelDataViewHelper().printMarkedRecordsStat(
-					getTrainingDataModel().getPositivePairsCount(),
-					getTrainingDataModel().getNegativePairsCount(),
-					getTrainingDataModel().getNotSurePairsCount(),
-					getTrainingDataModel().getTotalCount()
-					);
+	public ZFrame<D, R, C> processRecordsCli(ZFrame<D, R, C> lines)
+        throws ZinggClientException {
 
-			lines = lines.cache();
-//			List<C> displayCols = getLabelDataViewHelper().getDisplayColumns(lines, args);
-			ZidAndFieldDefSelector zidAndFieldDefSelector = new ZidAndFieldDefSelector(args.getFieldDefinition(), false, args.getShowConcise());
-			//have to introduce as snowframe can not handle row.getAs with column
-			//name and row and lines are out of order for the code to work properly
-			//snow getAsString expects row to have same struc as dataframe which is 
-			//not happening
-			ZFrame<D,R,C> clusterIdZFrame = getLabelDataViewHelper().getClusterIdsFrame(lines);
-			List<R>  clusterIDs = getLabelDataViewHelper().getClusterIds(clusterIdZFrame);
-			try {
-				double score;
-				double prediction;
-				ZFrame<D,R,C>  updatedRecords = null;
-				int selectedOption = -1;
-				String msg1, msg2;
-				int totalPairs = clusterIDs.size();
+    LOG.info("Processing Records for CLI Labelling");
 
-				for (int index = 0; index < totalPairs; index++) {
-					ZFrame<D,R,C>  currentPair = getLabelDataViewHelper().getCurrentPair(lines, index, clusterIDs, clusterIdZFrame);
+    if (lines == null || lines.count() == 0) {
+        LOG.info("It seems there are no unmarked records at this moment. "
+                + "Please run findTrainingData job to build some pairs "
+                + "to be labelled and then run this labeler.");
+        return null;
+    }
 
-					score = getLabelDataViewHelper().getScore(currentPair);
-					prediction = getLabelDataViewHelper().getPrediction(currentPair);
+	// We need this selector because SnowFrame cannot reliably handle
+	// row.getAs with column names when the row and DataFrame structures
+	// are not aligned.
+    ZidAndFieldDefSelector selector =
+            new ZidAndFieldDefSelector(
+                    args.getFieldDefinition(),
+                    false,
+                    args.getShowConcise());
 
-					msg1 = getLabelDataViewHelper().getMsg1(index, totalPairs);
-					msg2 = getLabelDataViewHelper().getMsg2(prediction, score);
-					//String msgHeader = msg1 + msg2;
+    LabelingInteraction<D, R, C> interaction =
+            new CliLabelingInteraction<>(
+                    getLabelDataViewHelper(),
+                    getCliInputReader());
 
-//					selectedOption = displayRecordsAndGetUserInput(getDSUtil().select(currentPair, displayCols), msg1, msg2);
-					selectedOption = displayRecordsAndGetUserInput(currentPair.select(zidAndFieldDefSelector.getCols()), msg1, msg2);
-					getTrainingDataModel().updateLabellerStat(selectedOption, INCREMENT);
-					getLabelDataViewHelper().printMarkedRecordsStat(
-							getTrainingDataModel().getPositivePairsCount(),
-							getTrainingDataModel().getNegativePairsCount(),
-							getTrainingDataModel().getNotSurePairsCount(),
-							getTrainingDataModel().getTotalCount()
-							);
-					if (selectedOption == QUIT_LABELING) {
-						LOG.info("User has quit in the middle. Updating the records.");
-						break;
-					}
-					updatedRecords = getTrainingDataModel().updateRecords(selectedOption, currentPair, updatedRecords);
-				}
-				LOG.warn("Processing finished.");
-				return updatedRecords;
-			} catch (Exception e) {
-				LOG.warn("Labelling error has occured " + e.getMessage());
-				throw new ZinggClientException("An error has occured while Labelling.", e);
-			}
-		} else {
-			LOG.info("It seems there are no unmarked records at this moment. Please run findTrainingData job to build some pairs to be labelled and then run this labeler.");
-			return null;
-		}
+    LabelingProcessor<S, D, R, C> processor =
+            new LabelingProcessor<>(
+                    getTrainingDataModel(),
+                    getLabelDataViewHelper(),
+                    interaction);
+
+    return processor.process(lines, selector.getCols());
+}
+
+	protected String readCliToken() {
+	return getCliInputReader().readToken();
 	}
 
-	
 	protected int displayRecordsAndGetUserInput(ZFrame<D,R,C> records, String preMessage, String postMessage) throws ZinggClientException {
 		getLabelDataViewHelper().displayRecords(records, preMessage, postMessage);
 		int selection = readCliInput();
@@ -150,17 +126,14 @@ public abstract class Labeller<S,D,R,C,T> extends ZinggBase<S,D,R,C,T> implement
 
 
 	int readCliInput() {
-		Scanner sc = new Scanner(System.in);
+    return getCliInputReader().readDecision().getValue();
+	}
 
-		while (!sc.hasNext("[0129]")) {
-			sc.next();
-			System.out.println("Nope, please enter one of the allowed options!");
+	private CliInputReader getCliInputReader() {
+		if (cliInputReader == null) {
+			cliInputReader = new CliInputReader(new Scanner(System.in));
 		}
-		String word = sc.next();
-		int selection = Integer.parseInt(word);
-		// sc.close();
-
-		return selection;
+		return cliInputReader;
 	}
 
 	@Override
