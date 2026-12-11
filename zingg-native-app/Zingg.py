@@ -49,7 +49,8 @@ st.markdown("---")
 
 col1, col2, col3 = st.columns(3)
 with col1:
-    st.markdown("**📖 Documentation**  \n[docs.zingg.ai](https://docs.zingg.ai)")
+    st.markdown("**📖 Documentation**  \n[docs.zingg.ai](https://docs.zingg.ai)  \n"
+                "[Databricks guide](https://docs.zingg.ai/zingg/platform-guides/platform-guide-for-azure-databricks)")
 with col2:
     st.markdown("**💬 Community**  \n[Join the Zingg Slack](https://join.slack.com/t/zinggai/shared_invite/zt-w7zlcnol-vEuqU9m~Q56kLLUVxRgpOA)")
 with col3:
