@@ -30,7 +30,7 @@ The app does each action as its own service principal. Before it acts, it checks
 
 - Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**. The app stores the JAR there.
 - Give the service principal **Can Manage** on the cluster.
-- Give the service principal **Can Edit** on your home folder (`/Workspace/Users/<you>/`), or on the folder inside it where you want the notebooks.
+- Give the service principal **Can Manage** on the folder in your home folder (`/Workspace/Users/<you>/`) where you want the notebooks. Databricks needs Can Manage to create notebooks in a folder.
 - Give the cluster's assigned user **READ VOLUME** on the Volume. The cluster needs this to load the JAR.
 
 You can find the service principal name on the app's **Authorization** tab in Databricks.
