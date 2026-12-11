@@ -39,7 +39,7 @@ if not user_name:
 with st.expander("Before you start"):
     st.markdown("""
 1. Create or choose a cluster with **Dedicated** access mode (formerly single user) running **Databricks Runtime 16.4 LTS**.
-2. Give this app permission to save the notebook to your Workspace folder: open the folder, go to **Permissions**, add this app (see the **Authorization** tab for its name), and set access to **Can Edit**.
+2. Give this app permission to save the notebooks to a folder in your home folder (`/Workspace/Users/<you>/`): open the folder, go to **Permissions**, add this app (see the **Authorization** tab for its name), and set access to **Can Manage**.
 3. Attach a **Unity Catalog volume** to this app as a resource with **Can read and write**. The app stores the Zingg JAR there, and the cluster's user needs **READ VOLUME** on it.
 """)
 
