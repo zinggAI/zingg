@@ -54,7 +54,6 @@ A permission given to one of your groups also counts. The app saves notebooks on
 
 ## Support
 
-- Documentation: [docs.zingg.ai](https://docs.zingg.ai)
-- App guide: [Running Entity Resolution on Databricks With the Zingg App](https://www.zingg.ai/guides/running-entity-resolution-on-databricks-with-the-zingg-app)
+- Documentation: [Running Entity Resolution on Databricks With the Zingg App](https://www.zingg.ai/guides/running-entity-resolution-on-databricks-with-the-zingg-app)
 - Community: [Zingg Slack](https://join.slack.com/t/zinggai/shared_invite/zt-w7zlcnol-vEuqU9m~Q56kLLUVxRgpOA)
 - Zingg Enterprise (persistent Zingg IDs, incremental matching): [sonal@zingg.ai](mailto:sonal@zingg.ai)
