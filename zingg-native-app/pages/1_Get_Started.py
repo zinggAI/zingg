@@ -32,6 +32,9 @@ Set up a cluster and notebook, then run Zingg the way you always have.
 
 w = get_workspace_client()
 user_name, user_groups = get_current_user(w)
+if not user_name:
+    st.error("Could not determine your identity. Open this app from Databricks and sign in.")
+    st.stop()
 
 with st.expander("Before you start"):
     st.markdown("""
