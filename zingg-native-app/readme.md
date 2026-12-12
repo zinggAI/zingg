@@ -19,37 +19,25 @@ Once the notebooks are deployed, you run them yourself, in order, directly in Da
 ## Before you start
 
 - A Databricks workspace with Unity Catalog enabled.
-- A cluster with **Dedicated** access mode (formerly *single user*) and Databricks Runtime 16.4 LTS. Use an existing cluster or create a new one. The cluster does not need to be running; the app can start it.
-- A Unity Catalog Volume for the Zingg JAR. The app does not create the Volume.
+- A single-user cluster running Databricks Runtime 16.4 LTS (Scala 2.12). You can use an existing one or create a new one.
+- A Unity Catalog Volume where the app can store the Zingg JAR. The app does not create one.
 
 ## Permissions required
 
-The app does each action as its own service principal. Before it acts, it checks that you, the signed-in user, are allowed to do that action.
+This app acts using its own Databricks service principal. Before using it, set up the following:
 
-**For the app's service principal** (an admin sets this up once):
+- Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**, so the app can store the JAR there.
+- Give the app's service principal access to manage the cluster you plan to use.
+- Give the app's service principal **Can Manage** permission on the Workspace folder where you want the notebooks saved.
+- Make sure the user the cluster is assigned to has **READ VOLUME** on that Volume, so the cluster can install the JAR.
 
-- Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**. The app stores the JAR there.
-- Give the service principal **Can Manage** on the cluster.
-- Give the service principal **Can Manage** on the folder in your home folder (`/Workspace/Users/<you>/`) where you want the notebooks. Databricks needs Can Manage to create notebooks in a folder.
-- Give the cluster's assigned user **READ VOLUME** on the Volume. The cluster needs this to load the JAR.
-
-You can find the service principal name on the app's **Authorization** tab in Databricks.
-
-**For you, the user:**
-
-| Action in the app | Permission you need on the cluster |
-|---|---|
-| See the cluster in the list | **Can Attach To** or higher |
-| Start or restart the cluster | **Can Restart** or higher |
-| Install the Zingg JAR | **Can Manage** |
-
-A permission given to one of your groups also counts. The app saves notebooks only in your own home folder, `/Workspace/Users/<you>/`.
+You can find the app's service principal name under the app's **Authorization** tab in Databricks.
 
 ## Steps to use this app
 
 1. **Select your cluster.** Open the app and choose the cluster you want Zingg to run on from the dropdown.
 2. **Install the Zingg JAR.** The app stores the JAR in the Volume attached to it. Click **Check if JAR is installed**. If it isn't, click **Install bundled JAR**. If prompted, restart the cluster so the JAR loads.
-3. **Get the notebooks.** Enter a folder in your home folder (must start with `/Workspace/Users/<you>/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
+3. **Get the notebooks.** Enter a Workspace folder path (must start with `/Workspace/Users/<user>/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
 4. **Open and run the notebooks.** Click **Open** next to each notebook to get a direct link. Attach each one to your cluster. Start with **1. Setup**, enter your own table names, fields, and match settings, then run the notebooks in order: Setup, Label Training Data, Generate Document, Train and Match.
 
 ## Support
