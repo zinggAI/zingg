@@ -184,7 +184,7 @@ def deploy_notebook_template(w: WorkspaceClient, template_local_path: str,
                 f"Could not write to {target_folder}. This folder exists, "
                 f"but the app's service principal likely lacks write "
                 f"permission on it. Grant the app's service principal "
-                f"'Can Manage' or 'Can Edit' permission on this Workspace "
+                f"'Can Manage' permission on this Workspace "
                 f"folder, then try again. Original error: {e}"
             ) from e
         raise

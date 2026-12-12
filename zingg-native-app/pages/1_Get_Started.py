@@ -38,8 +38,8 @@ if not user_name:
 
 with st.expander("Before you start"):
     st.markdown("""
-1. Create or choose a **single-user cluster** running **Databricks Runtime 16.4 LTS**.
-2. Give this app permission to save the notebook to your Workspace folder: open the folder, go to **Permissions**, add this app (see the **Authorization** tab for its name), and set access to **Can Edit**.
+1. Create or choose a **single-user cluster** running **Databricks Runtime 16.4 LTS (Scala 2.12)**.
+2. Give this app permission to save the notebook to your Workspace folder: open the folder, go to **Permissions**, add this app (see the **Authorization** tab for its name), and set access to **Can Manage**.
 3. Attach a **Unity Catalog volume** to this app as a resource with **Can read and write**. The app stores the Zingg JAR there, and the cluster's user needs **READ VOLUME** on it.
 """)
 
@@ -140,17 +140,15 @@ st.caption("This saves all four Zingg notebooks together in one folder, so they 
            "find each other. Use a new folder each time you want a fresh copy. "
            "An existing notebook at the same path is never overwritten.")
 
+home_folder = f"/Workspace/Users/{user_name}/"
 deploy_folder = st.text_input(
-    "Workspace folder to save notebooks in (must start with /Workspace/)",
-    value=st.session_state.get("deploy_folder", "/Workspace/Users/you@example.com/zingg"),
+    f"Workspace folder to save notebooks in (must start with {home_folder})",
+    value=st.session_state.get("deploy_folder", f"{home_folder}zingg"),
 )
 st.session_state["deploy_folder"] = deploy_folder
 
-if not deploy_folder.startswith("/Workspace/"):
-    st.warning(
-        "This path doesn't start with /Workspace/. Notebooks are stored in the "
-        "Workspace object tree, not in Unity Catalog Volumes (/Volumes/...)."
-    )
+if not deploy_folder.lower().startswith(home_folder.lower()):
+    st.warning(f"This path doesn't start with {home_folder}. You can only save notebooks in your own home folder.")
 
 if "notebook_paths" not in st.session_state:
     st.session_state["notebook_paths"] = {}
