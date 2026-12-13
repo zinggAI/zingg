@@ -19,7 +19,7 @@ Once the notebooks are deployed, you run them yourself, in order, directly in Da
 ## Before you start
 
 - A Databricks workspace with Unity Catalog enabled.
-- A single-user cluster running Databricks Runtime 16.4 LTS. You can use an existing one or create a new one.
+- A single-user cluster running Databricks Runtime 16.4 LTS (Scala 2.12). You can use an existing one or create a new one.
 - A Unity Catalog Volume where the app can store the Zingg JAR. The app does not create one.
 
 ## Permissions required
@@ -28,7 +28,7 @@ This app acts using its own Databricks service principal. Before using it, set u
 
 - Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**, so the app can store the JAR there.
 - Give the app's service principal access to manage the cluster you plan to use.
-- Give the app's service principal **Can Edit** permission on the Workspace folder where you want the notebooks saved.
+- Give the app's service principal **Can Manage** permission on the Workspace folder where you want the notebooks saved.
 - Make sure the user the cluster is assigned to has **READ VOLUME** on that Volume, so the cluster can install the JAR.
 
 You can find the app's service principal name under the app's **Authorization** tab in Databricks.
@@ -37,11 +37,11 @@ You can find the app's service principal name under the app's **Authorization** 
 
 1. **Select your cluster.** Open the app and choose the cluster you want Zingg to run on from the dropdown.
 2. **Install the Zingg JAR.** The app stores the JAR in the Volume attached to it. Click **Check if JAR is installed**. If it isn't, click **Install bundled JAR**. If prompted, restart the cluster so the JAR loads.
-3. **Get the notebooks.** Enter a Workspace folder path (must start with `/Workspace/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
+3. **Get the notebooks.** Enter a Workspace folder path (must start with `/Workspace/Users/<user>/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
 4. **Open and run the notebooks.** Click **Open** next to each notebook to get a direct link. Attach each one to your cluster. Start with **1. Setup**, enter your own table names, fields, and match settings, then run the notebooks in order: Setup, Label Training Data, Generate Document, Train and Match.
 
 ## Support
 
-- Documentation: [docs.zingg.ai](https://docs.zingg.ai)
+- Documentation: [Running Entity Resolution on Databricks With the Zingg App](https://www.zingg.ai/guides/running-entity-resolution-on-databricks-with-the-zingg-app)
 - Community: [Zingg Slack](https://join.slack.com/t/zinggai/shared_invite/zt-w7zlcnol-vEuqU9m~Q56kLLUVxRgpOA)
 - Zingg Enterprise (persistent Zingg IDs, incremental matching): [sonal@zingg.ai](mailto:sonal@zingg.ai)

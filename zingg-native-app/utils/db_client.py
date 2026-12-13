@@ -102,7 +102,7 @@ def install_jar(w: WorkspaceClient, cluster_id: str, jar_volume_path: str,
     from databricks.sdk.service.compute import Library
 
     assert_user_can(w, cluster_id, user_name, groups, "CAN_MANAGE")
-    print(f"AUDIT user={user_name} action=install_jar cluster={cluster_id}", flush=True)
+    print(f"AUDIT user={user_name} action=install_jar cluster={cluster_id} jar={jar_volume_path}", flush=True)
 
     if bundled_jar_local_path:
         with open(bundled_jar_local_path, "rb") as f:
@@ -203,6 +203,7 @@ def deploy_notebook_template(w: WorkspaceClient, template_local_path: str,
     except Exception:
         pass  # doesn't exist yet -- safe to write
 
+    print(f"AUDIT user={user_name} action=deploy_notebook path={target_path}", flush=True)
     w.workspace.mkdirs(target_folder)
 
     with open(template_local_path, "rb") as f:
@@ -216,7 +217,7 @@ def deploy_notebook_template(w: WorkspaceClient, template_local_path: str,
                 f"Could not write to {target_folder}. This folder exists, "
                 f"but the app's service principal likely lacks write "
                 f"permission on it. Grant the app's service principal "
-                f"'Can Manage' or 'Can Edit' permission on this Workspace "
+                f"'Can Manage' permission on this Workspace "
                 f"folder, then try again. Original error: {e}"
             ) from e
         raise
