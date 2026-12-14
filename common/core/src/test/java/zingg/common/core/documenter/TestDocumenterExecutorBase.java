@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 import zingg.common.client.FieldDefinition;
 import zingg.common.client.ZFrame;
 import zingg.common.client.util.ColName;
+import zingg.common.client.util.DFObjectUtil;
 import zingg.common.client.arguments.model.Arguments;
 import zingg.common.client.arguments.model.IArguments;
 import zingg.common.client.ZinggClientException;
 import zingg.common.core.context.Context;
+import zingg.common.core.documenter.data.DocumenterPairData;
+import zingg.common.core.documenter.model.DocumenterPairRecord;
 import zingg.common.core.executor.Documenter;
 
 /**
@@ -23,23 +26,43 @@ import zingg.common.core.executor.Documenter;
  * Doc locations come from the engine's model helper, and each engine decides how to
  * check and clean them (local files for Spark and Snowflake, folders of part files for
  * enterprise Spark), so nothing here assumes the docs are local files.
+ *
+ * The labelled pairs come from Java objects (DocumenterPairData), not from parquet files.
+ * Each engine makes its ModelDocumenter return getMarkedRecordsDF() and getUnmarkedRecordsDF().
  */
 public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
 
     public static final Log LOG = LogFactory.getLog(TestDocumenterExecutorBase.class);
 
     protected Context<S, D, R, C, T> context;
+    protected DFObjectUtil<S, D, R, C> dfObjectUtil;
     protected IArguments docArguments = new Arguments();
 
     public TestDocumenterExecutorBase() {
     }
 
-    public void initialize(Context<S, D, R, C, T> context) throws ZinggClientException {
+    public void initialize(DFObjectUtil<S, D, R, C> dfObjectUtil, Context<S, D, R, C, T> context) throws ZinggClientException {
+        this.dfObjectUtil = dfObjectUtil;
         this.context = context;
     }
 
-    /** each engine (Spark, etc.) supplies its own initialised executor */
-    protected abstract Documenter<S, D, R, C, T> getDocumenter() throws ZinggClientException;
+    /** the marked pairs, made in memory */
+    protected ZFrame<D, R, C> getMarkedRecordsDF() throws Exception {
+        return dfObjectUtil.getDFFromObjectList(DocumenterPairData.getMarkedRecords(), DocumenterPairRecord.class);
+    }
+
+    /** the unmarked pairs, made in memory; like ZinggBase.getUnmarkedRecords(), without the marked clusters */
+    protected ZFrame<D, R, C> getUnmarkedRecordsDF() throws Exception {
+        ZFrame<D, R, C> unmarked = dfObjectUtil.getDFFromObjectList(DocumenterPairData.getUnmarkedRecords(), DocumenterPairRecord.class);
+        return unmarked.join(getMarkedRecordsDF(), ColName.CLUSTER_COLUMN, false, "left_anti");
+    }
+
+    /**
+     * each engine (Spark, etc.) supplies its own initialised executor, whose ModelDocumenter
+     * returns getMarkedRecordsDF() and getUnmarkedRecordsDF().
+     * ZinggClientException extends Throwable, so "throws Exception" does not cover it.
+     */
+    protected abstract Documenter<S, D, R, C, T> getDocumenter() throws Exception, ZinggClientException;
 
     /** true if the engine has a document at this location */
     protected abstract boolean documentExists(String location) throws Exception;
@@ -85,8 +108,7 @@ public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
                 assertTrue(dataDoc.contains(fd.getFieldName()), "data document is missing field " + fd.getFieldName());
             }
             // the model document shows the columns of the labelled pairs, in upper case
-            ZFrame<D, R, C> markedRecords = context.getPipeUtil().read(false, false,
-                    documenter.getModelHelper().getTrainingDataMarkedPipe(docArguments));
+            ZFrame<D, R, C> markedRecords = getMarkedRecordsDF();
             for (String column : markedRecords.columns()) {
                 // engines such as Snowflake return column names in upper case
                 if (!column.toLowerCase().startsWith(ColName.COL_PREFIX)) {

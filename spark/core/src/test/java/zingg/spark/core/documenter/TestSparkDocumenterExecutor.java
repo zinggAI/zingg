@@ -15,9 +15,14 @@ import org.apache.spark.sql.types.DataType;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import zingg.common.client.ClientOptions;
+import zingg.common.client.ZFrame;
 import zingg.common.client.ZinggClientException;
+import zingg.common.client.util.IWithSession;
+import zingg.common.client.util.WithSession;
+import zingg.common.core.documenter.ModelDocumenter;
 import zingg.common.core.documenter.TestDocumenterExecutorBase;
 import zingg.common.core.executor.Documenter;
+import zingg.spark.client.util.SparkDFObjectUtil;
 import zingg.spark.core.TestSparkBaseLite;
 import zingg.spark.core.context.ZinggSparkContext;
 import zingg.spark.core.executor.SparkDocumenter;
@@ -35,13 +40,38 @@ public class TestSparkDocumenterExecutor
         this.sparkSession = sparkSession;
         this.zinggSparkContext = new ZinggSparkContext();
         zinggSparkContext.init(sparkSession);
-        initialize(zinggSparkContext);
+        IWithSession<SparkSession> iWithSession = new WithSession<SparkSession>();
+        iWithSession.setSession(sparkSession);
+        initialize(new SparkDFObjectUtil(iWithSession), zinggSparkContext);
     }
 
     @Override
     protected Documenter<SparkSession, Dataset<Row>, Row, Column, DataType> getDocumenter()
-            throws ZinggClientException {
-        SparkDocumenter documenter = new SparkDocumenter(zinggSparkContext);
+            throws Exception, ZinggClientException {
+        ZFrame<Dataset<Row>, Row, Column> markedDF = getMarkedRecordsDF();
+        ZFrame<Dataset<Row>, Row, Column> unmarkedDF = getUnmarkedRecordsDF();
+
+        // the model documenter gets the in-memory pairs, so no parquet file is read
+        SparkDocumenter documenter = new SparkDocumenter(zinggSparkContext) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public ModelDocumenter<SparkSession, Dataset<Row>, Row, Column, DataType> getModelDocumenter() {
+                return new SparkModelDocumenter(getContext(), getArgs(), getClientOptions()) {
+                    private static final long serialVersionUID = 1L;
+
+                    @Override
+                    public ZFrame<Dataset<Row>, Row, Column> getMarkedRecords() {
+                        return markedDF;
+                    }
+
+                    @Override
+                    public ZFrame<Dataset<Row>, Row, Column> getUnmarkedRecords() {
+                        return unmarkedDF;
+                    }
+                };
+            }
+        };
         documenter.init(docArguments, sparkSession, new ClientOptions());
         return documenter;
     }
