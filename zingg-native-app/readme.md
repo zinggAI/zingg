@@ -8,7 +8,8 @@ This app gets Zingg ready to run in your Databricks workspace. It sets up your c
 
 1. Lets you pick an existing Databricks cluster to run Zingg on.
 2. Installs the Zingg JAR on that cluster.
-3. Deploys four Zingg notebooks into a Workspace folder of your choice:
+3. Optionally copies sample data (Febrl, 120,000 records) and labeled pairs for it into your Volume, so you can try Zingg right away.
+4. Deploys four Zingg notebooks into a folder in your own Workspace home folder (`/Workspace/Users/<your user>/`):
    - **1. Setup**: configure your tables, fields, and match settings
    - **2. Label Training Data**: label candidate record pairs as matches or non-matches
    - **3. Generate Document**: produces a readable summary of your labelled data
@@ -20,7 +21,7 @@ Once the notebooks are deployed, you run them yourself, in order, directly in Da
 
 - A Databricks workspace with Unity Catalog enabled.
 - A single-user cluster running Databricks Runtime 16.4 LTS (Scala 2.12). You can use an existing one or create a new one.
-- A Unity Catalog Volume where the app can store the Zingg JAR. The app does not create one.
+- A Unity Catalog Volume where the app can store the Zingg JAR and the sample data. Its path looks like `/Volumes/<catalog>/<schema>/<volume>`.
 
 ## Permissions required
 
@@ -33,12 +34,18 @@ This app acts using its own Databricks service principal. Before using it, set u
 
 You can find the app's service principal name under the app's **Authorization** tab in Databricks.
 
+To use it you need:
+
+- **Can Manage** on the cluster to install the JAR, and **Can Restart** to start or restart it.
+- **READ VOLUME** and **WRITE VOLUME** on the Volume, plus **USE CATALOG** on its catalog and **USE SCHEMA** on its schema, to install the JAR or upload sample data.
+
 ## Steps to use this app
 
 1. **Select your cluster.** Open the app and choose the cluster you want Zingg to run on from the dropdown.
-2. **Install the Zingg JAR.** The app stores the JAR in the Volume attached to it. Click **Check if JAR is installed**. If it isn't, click **Install bundled JAR**. If prompted, restart the cluster so the JAR loads.
-3. **Get the notebooks.** Enter a Workspace folder path (must start with `/Workspace/Users/<user>/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
-4. **Open and run the notebooks.** Click **Open** next to each notebook to get a direct link. Attach each one to your cluster. Start with **1. Setup**, enter your own table names, fields, and match settings, then run the notebooks in order: Setup, Label Training Data, Generate Document, Train and Match.
+2. **Install the Zingg JAR.** Click **Check if JAR is installed**. If it isn't, enter your Volume path (`/Volumes/<catalog>/<schema>/<volume>`) if the app asks for one, then click **Install bundled JAR**. An existing copy of the same JAR in that Volume is replaced. If prompted, restart the cluster so the JAR loads.
+3. **Get sample data and labels (optional).** Click **Upload sample data and labels** to copy the Febrl sample data and its labeled pairs into your Volume.
+4. **Get the notebooks.** Enter a Workspace folder path (must start with `/Workspace/Users/<user>/`) and click **Get notebooks**. All four notebooks are deployed together, since they depend on each other.
+5. **Open and run the notebooks.** Click **Open** next to each notebook to get a direct link. Attach each one to your cluster. Start with **1. Setup**, set `volumePath` to your Volume path, enter your own table names, fields, and match settings, then run the notebooks in order: Setup, Label Training Data, Generate Document, Train and Match. If you uploaded the sample labels, you **can skip** Label Training Data.
 
 ## Support
 
