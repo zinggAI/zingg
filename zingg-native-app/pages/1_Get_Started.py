@@ -3,7 +3,7 @@ import streamlit as st
 from utils.db_client import (
     get_workspace_client, get_current_user, list_clusters, check_jar_installed,
     install_jar, restart_cluster, restart_running_cluster, deploy_notebook_set,
-    upload_bundled_folder,
+    upload_bundled_folder, volume_full_name,
 )
 
 st.set_page_config(page_title="Get Started", layout="wide")
@@ -81,22 +81,37 @@ if declared_volume:
     st.markdown(f"JAR Volume: `{jar_folder}`")
 else:
     st.caption("This app installs the Zingg JAR on your cluster. "
-               "Enter the folder where it should go.")
+               "Enter the path of a Unity Catalog Volume where it should go.")
     jar_folder = st.text_input(
-        "Destination folder for the JAR",
-        value=st.session_state.get("jar_folder", "/Volumes/zingg_catalog/zingg/artifacts"),
-    )
+        "Volume path",
+        value=st.session_state.get("jar_folder", ""),
+        placeholder="/Volumes/<catalog>/<schema>/<volume>",
+        help="Unity Catalog names a Volume catalog.schema.volume, so the path is "
+             "/Volumes/<catalog>/<schema>/<volume>, optionally followed by a folder.",
+    ).strip()
 st.session_state["jar_folder"] = jar_folder
 
+volume_ok = False
+if not jar_folder:
+    st.info("Enter the Volume path to continue. Format: /Volumes/<catalog>/<schema>/<volume>")
+else:
+    try:
+        volume_full_name(jar_folder)
+        volume_ok = True
+    except ValueError:
+        st.error("This is not a Volume path. Use /Volumes/<catalog>/<schema>/<volume>, "
+                 "optionally followed by a folder.")
+
 jar_filename = f"zingg-{JAR_VERSION}.jar"
-jar_path = f"{jar_folder.rstrip('/')}/{jar_filename}"
-st.caption(f"Will be installed as: `{jar_path}`")
+jar_path = f"{jar_folder.rstrip('/')}/{jar_filename}" if volume_ok else ""
+if volume_ok:
+    st.caption(f"Will be installed as: `{jar_path}`")
 
 col1, col2 = st.columns(2)
 with col1:
     if st.button("Check if JAR is installed"):
         try:
-            installed = check_jar_installed(w, cluster_id, jar_path)
+            installed = check_jar_installed(w, cluster_id, jar_filename)
             st.session_state["jar_installed"] = installed
             if installed:
                 st.success("JAR is installed on this cluster.")
@@ -106,7 +121,7 @@ with col1:
             st.error(f"Could not check library status: {e}")
 
 with col2:
-    if st.button("Install bundled JAR", type="primary"):
+    if st.button("Install bundled JAR", type="primary", disabled=not volume_ok):
         try:
             bundled_jar_local_path = os.path.join(
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__))), JAR_RELATIVE_PATH
@@ -144,22 +159,25 @@ st.divider()
 st.subheader("3. Get sample data and labels")
 
 st.caption("This copies the Febrl sample data (120,000 records) and labeled pairs for it "
-           "to the same Volume as the JAR. Files that already exist are not overwritten.")
+           "to the same Volume as the JAR. Files with the same name are replaced, so labels "
+           "you saved under the same model id may be lost.")
 
 volume_root = jar_folder.rstrip("/")
-st.markdown(f"""
+if volume_ok:
+    st.markdown(f"""
 - Data: `{volume_root}/{SAMPLE_DATA_FILE}`
 - Labels: `zinggDir = "{volume_root}/models"`, `modelId = "{SAMPLE_MODEL_ID}"`
 """)
 
-if st.button("Upload sample data and labels", type="primary"):
+if st.button("Upload sample data and labels", type="primary", disabled=not volume_ok):
     app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for folder in SAMPLE_FOLDERS:
-        target = f"{volume_root}/{os.path.basename(folder)}"
+        name = os.path.basename(folder)
+        target = f"{volume_root}/{name}"
         try:
-            uploaded, skipped = upload_bundled_folder(
-                w, os.path.join(app_dir, folder), target, user_name)
-            st.success(f"{target}: {uploaded} files uploaded, {skipped} already there.")
+            uploaded = upload_bundled_folder(
+                w, os.path.join(app_dir, folder), target, user_name, user_groups)
+            st.success(f"{target}: {len(uploaded)} files uploaded.")
         except Exception as e:
             st.error(f"Could not upload to {target}: {e}")
 
