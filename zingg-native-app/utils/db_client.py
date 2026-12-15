@@ -10,6 +10,7 @@ import posixpath
 import streamlit as st
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.core import Config
+from databricks.sdk.errors import PermissionDenied
 
 
 def get_workspace_client() -> WorkspaceClient:
@@ -116,6 +117,20 @@ _USE_CATALOG = {"USE_CATALOG", "ALL_PRIVILEGES"}
 _USE_SCHEMA = {"USE_SCHEMA", "ALL_PRIVILEGES"}
 
 
+class AppCannotReadPermissions(PermissionError):
+    """The app's service principal may not read who has which rights on the
+    Volume (it needs READ METADATA), so it cannot check the user's rights.
+    """
+
+
+def _app_denied_message(w: WorkspaceClient, securable_type: str, full_name: str,
+                        error: Exception) -> str:
+    """Message for users and admins when the app's service principal is not
+    allowed to read the grants on a Volume, its schema or its catalog."""
+    catalog = full_name.split(".")[0]
+    return f"Please provide the READ METADATA permission on catalog `{catalog}` to the app service principal."
+
+
 def _effective_privileges(w: WorkspaceClient, securable_type: str, full_name: str,
                           user_name: str) -> set:
     """Returns the set of privilege names the user has on one object. Databricks
@@ -134,10 +149,13 @@ def _effective_privileges(w: WorkspaceClient, securable_type: str, full_name: st
             token = page.next_page_token
             if not token:
                 break
-    except Exception as e:
-        print(f"DEBUG get_effective FAILED {securable_type} {full_name} principal={user_name!r}: {e!r}", flush=True)
+    except PermissionDenied as e:
+        # The app itself is not allowed to read the grants (missing READ METADATA).
+        print(f"ERROR app cannot read permissions on {securable_type} {full_name}: "
+              f"{str(e).split(' Config:')[0].strip()}", flush=True)
+        raise AppCannotReadPermissions(_app_denied_message(w, securable_type, full_name, e)) from e
+    except Exception:
         return set()
-    print(f"DEBUG get_effective OK {securable_type} {full_name} principal={user_name!r}: {sorted(granted)}", flush=True)
     return granted
 
 
@@ -156,7 +174,6 @@ def assert_user_can_write_volume(w: WorkspaceClient, path: str, user_name: str) 
     schema_p = _effective_privileges(w, "schema", f"{catalog}.{schema}", user_name)
     catalog_p = _effective_privileges(w, "catalog", catalog, user_name)
 
-    print(f"DEBUG volume check user={user_name!r} catalog_p={sorted(catalog_p)} schema_p={sorted(schema_p)} volume_p={sorted(volume_p)}", flush=True)
     if not (catalog_p & _USE_CATALOG
             and schema_p & _USE_SCHEMA
             and volume_p & _VOLUME_READ
