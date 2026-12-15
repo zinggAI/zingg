@@ -50,6 +50,7 @@ with st.expander("Before you start"):
 3. Attach a **Unity Catalog volume** to this app as a resource with **Can read and write**. The app stores the Zingg JAR there.
 4. Make sure you have **Can Manage** on the cluster (to install the JAR) and **Can Restart** (to start or restart it).
 5. Make sure you have **READ VOLUME** and **WRITE VOLUME** on the Volume, and **USE CATALOG** on its catalog and **USE SCHEMA** on its schema, to install the JAR or upload sample data.
+6. Give this app's service principal **READ METADATA** on the catalog that holds the Volume, so it can check the permissions before writing.
 """)
 
 st.divider()
