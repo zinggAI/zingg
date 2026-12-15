@@ -22,6 +22,8 @@ Once the notebooks are deployed, you run them yourself, in order, directly in Da
 - A Databricks workspace with Unity Catalog enabled.
 - A single-user cluster running Databricks Runtime 16.4 LTS (Scala 2.12). You can use an existing one or create a new one.
 - A Unity Catalog Volume where the app can store the Zingg JAR and the sample data. Its path looks like `/Volumes/<catalog>/<schema>/<volume>`.
+- On that cluster, you need **Can Manage** to install the JAR and **Can Restart** to start or restart it.
+- On that Volume, you need **READ VOLUME** and **WRITE VOLUME**, and **USE CATALOG** on its catalog and **USE SCHEMA** on its schema, to install the JAR or upload sample data.
 
 ## Permissions required
 
@@ -30,14 +32,8 @@ This app acts using its own Databricks service principal. Before using it, set u
 - Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**, so the app can store the JAR there.
 - Give the app's service principal access to manage the cluster you plan to use.
 - Give the app's service principal **Can Manage** permission on the Workspace folder where you want the notebooks saved.
-- Make sure the user the cluster is assigned to has **READ VOLUME** on that Volume, so the cluster can install the JAR.
 
 You can find the app's service principal name under the app's **Authorization** tab in Databricks.
-
-To use it you need:
-
-- **Can Manage** on the cluster to install the JAR, and **Can Restart** to start or restart it.
-- **READ VOLUME** and **WRITE VOLUME** on the Volume, plus **USE CATALOG** on its catalog and **USE SCHEMA** on its schema, to install the JAR or upload sample data.
 
 ## Steps to use this app
 

@@ -47,7 +47,9 @@ with st.expander("Before you start"):
     st.markdown("""
 1. Create or choose a **single-user cluster** running **Databricks Runtime 16.4 LTS (Scala 2.12)**.
 2. Give this app permission to save the notebook to your Workspace folder: open the folder, go to **Permissions**, add this app (see the **Authorization** tab for its name), and set access to **Can Manage**.
-3. Attach a **Unity Catalog volume** to this app as a resource with **Can read and write**. The app stores the Zingg JAR there, and the cluster's user needs **READ VOLUME** on it.
+3. Attach a **Unity Catalog volume** to this app as a resource with **Can read and write**. The app stores the Zingg JAR there.
+4. Make sure you have **Can Manage** on the cluster (to install the JAR) and **Can Restart** (to start or restart it).
+5. Make sure you have **READ VOLUME** and **WRITE VOLUME** on the Volume, and **USE CATALOG** on its catalog and **USE SCHEMA** on its schema, to install the JAR or upload sample data.
 """)
 
 st.divider()
@@ -175,9 +177,8 @@ if st.button("Upload sample data and labels", type="primary", disabled=not volum
         name = os.path.basename(folder)
         target = f"{volume_root}/{name}"
         try:
-            uploaded = upload_bundled_folder(
-                w, os.path.join(app_dir, folder), target, user_name, user_groups)
-            st.success(f"{target}: {len(uploaded)} files uploaded.")
+            upload_bundled_folder(w, os.path.join(app_dir, folder), target, user_name)
+            st.success(f"Uploaded to {target}")
         except Exception as e:
             st.error(f"Could not upload to {target}: {e}")
 

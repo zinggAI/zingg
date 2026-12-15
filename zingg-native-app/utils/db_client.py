@@ -102,7 +102,7 @@ def volume_full_name(path: str) -> str:
     norm = posixpath.normpath(path)
     parts = norm.split("/")
     if len(parts) < 5 or parts[0] != "" or parts[1] != "Volumes" or not all(parts[2:5]):
-        raise ValueError(f"Path must be inside a Volume, like /Volumes/catalog/schema/volume/... (got: {path})")
+        raise ValueError("Path must be inside a Volume, for example /Volumes/<catalog>/<schema>/<volume>")
     return ".".join(parts[2:5])
 
 
@@ -117,21 +117,20 @@ _USE_SCHEMA = {"USE_SCHEMA", "ALL_PRIVILEGES"}
 
 
 def _effective_privileges(w: WorkspaceClient, securable_type: str, full_name: str,
-                          user_name: str, groups: set) -> set:
-    """Returns the set of privilege names the user has on one object, given to
-    the user directly or to one of the user's groups, including privileges
-    inherited from parent objects. Returns an empty set if the list cannot be
-    read, so every check built on it fails closed."""
+                          user_name: str) -> set:
+    """Returns the set of privilege names the user has on one object. Databricks
+    works out the user's groups (built-in ones such as "account users" included)
+    and privileges inherited from parent objects. Returns an empty set if the
+    list cannot be read, so every check built on it fails closed."""
     granted = set()
     try:
         token = None
         while True:  # the list is paged; keep reading until there is no next page
-            page = w.grants.get_effective(securable_type=securable_type,
-                                          full_name=full_name, page_token=token)
+            page = w.grants.get_effective(securable_type=securable_type, full_name=full_name,
+                                          principal=user_name, page_token=token)
             for entry in page.privilege_assignments or []:
-                if (entry.principal or "").lower() == user_name.lower() or entry.principal in groups:
-                    for p in entry.privileges or []:
-                        granted.add(getattr(p.privilege, "value", p.privilege))
+                for p in entry.privileges or []:
+                    granted.add(getattr(p.privilege, "value", p.privilege))
             token = page.next_page_token
             if not token:
                 break
@@ -140,8 +139,7 @@ def _effective_privileges(w: WorkspaceClient, securable_type: str, full_name: st
     return granted
 
 
-def assert_user_can_write_volume(w: WorkspaceClient, path: str, user_name: str,
-                                 groups: set) -> None:
+def assert_user_can_write_volume(w: WorkspaceClient, path: str, user_name: str) -> None:
     """Raises PermissionError unless the signed-in user (directly or through a
     group) has READ VOLUME and WRITE VOLUME on the Volume that holds path. The
     app writes with its own service principal, so this must pass before every
@@ -152,9 +150,9 @@ def assert_user_can_write_volume(w: WorkspaceClient, path: str, user_name: str,
     catalog, schema, _ = full_name.split(".")
 
     # Volume privileges only count if the user can also reach the parents.
-    volume_p = _effective_privileges(w, "volume", full_name, user_name, groups)
-    schema_p = _effective_privileges(w, "schema", f"{catalog}.{schema}", user_name, groups)
-    catalog_p = _effective_privileges(w, "catalog", catalog, user_name, groups)
+    volume_p = _effective_privileges(w, "volume", full_name, user_name)
+    schema_p = _effective_privileges(w, "schema", f"{catalog}.{schema}", user_name)
+    catalog_p = _effective_privileges(w, "catalog", catalog, user_name)
 
     if not (catalog_p & _USE_CATALOG
             and schema_p & _USE_SCHEMA
@@ -168,10 +166,11 @@ def install_jar(w: WorkspaceClient, cluster_id: str, jar_volume_path: str,
     """Installs the Zingg OSS JAR on the given cluster via the Libraries API.
     """
     from databricks.sdk.service.compute import Library
-
+    # Installing a library changes the cluster, so the user needs Can Manage on it.
     assert_user_can(w, cluster_id, user_name, groups, "CAN_MANAGE")
     jar_volume_path = posixpath.normpath(jar_volume_path)
-    assert_user_can_write_volume(w, jar_volume_path, user_name, groups)
+    # The JAR is uploaded as the app's service principal, so check the user may write to the Volume.
+    assert_user_can_write_volume(w, jar_volume_path, user_name)
     print(f"AUDIT user={user_name} action=install_jar cluster={cluster_id} jar={jar_volume_path}", flush=True)
 
     if bundled_jar_local_path:
@@ -183,28 +182,24 @@ def install_jar(w: WorkspaceClient, cluster_id: str, jar_volume_path: str,
 
 
 def upload_bundled_folder(w: WorkspaceClient, local_folder: str, volume_folder: str,
-                          user_name: str, groups: set) -> list:
+                          user_name: str) -> None:
     """Copies every file under local_folder (part of the app's own files) to
     volume_folder in a Unity Catalog Volume, keeping the folder layout.
 
     Checks the user's WRITE VOLUME permission first. A file that already exists
-    at the same path is overwritten. Returns the uploaded paths, relative to
-    volume_folder.
+    at the same path is overwritten.
     """
     volume_folder = posixpath.normpath(volume_folder)
-    assert_user_can_write_volume(w, volume_folder, user_name, groups)
+    assert_user_can_write_volume(w, volume_folder, user_name)
 
     print(f"AUDIT user={user_name} action=upload_folder target={volume_folder}", flush=True)
 
-    uploaded = []
     for root, _, files in os.walk(local_folder):
         for name in files:
             local_path = os.path.join(root, name)
             rel_path = os.path.relpath(local_path, local_folder).replace(os.sep, "/")
             with open(local_path, "rb") as f:
                 w.files.upload(f"{volume_folder}/{rel_path}", io.BytesIO(f.read()), overwrite=True)
-            uploaded.append(rel_path)
-    return uploaded
 
 
 def restart_cluster(w: WorkspaceClient, cluster_id: str, user_name: str, groups: set) -> str:
