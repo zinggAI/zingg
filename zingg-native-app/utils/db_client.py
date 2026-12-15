@@ -134,8 +134,10 @@ def _effective_privileges(w: WorkspaceClient, securable_type: str, full_name: st
             token = page.next_page_token
             if not token:
                 break
-    except Exception:
+    except Exception as e:
+        print(f"DEBUG get_effective FAILED {securable_type} {full_name} principal={user_name!r}: {e!r}", flush=True)
         return set()
+    print(f"DEBUG get_effective OK {securable_type} {full_name} principal={user_name!r}: {sorted(granted)}", flush=True)
     return granted
 
 
@@ -154,6 +156,7 @@ def assert_user_can_write_volume(w: WorkspaceClient, path: str, user_name: str) 
     schema_p = _effective_privileges(w, "schema", f"{catalog}.{schema}", user_name)
     catalog_p = _effective_privileges(w, "catalog", catalog, user_name)
 
+    print(f"DEBUG volume check user={user_name!r} catalog_p={sorted(catalog_p)} schema_p={sorted(schema_p)} volume_p={sorted(volume_p)}", flush=True)
     if not (catalog_p & _USE_CATALOG
             and schema_p & _USE_SCHEMA
             and volume_p & _VOLUME_READ
