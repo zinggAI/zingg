@@ -19,19 +19,35 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
   - Surefire now tells the tests which Spark and Scala versions the profile expects.
 - **New test `spark/core/src/test/java/zingg/spark/core/TestSparkRuntimeVersion.java`.** It fails if the tests are running on a different Spark or Scala binary version than the selected profile. If the expected versions aren't passed in (for example, when run from an IDE), it skips instead.
 - **`.github/workflows/build.yml`.** CI now builds a matrix: 3.5 on JDK 11, 4.1 on JDK 17 and 4.2 on JDK 17.
+- **Fix for an intermittent test failure: `BlockingTreeUtil.createBlockingTreeFromSample`.** It sampled the input, then passed the same fraction to `createBlockingTree`, which sampled it again. The trainer asks for 0.5 but got 0.5 × 0.5 = 25%. With the 63-row test file used by `TestSparkExecutorsCompound`, that leaves about 16 rows, and about 1.3% of runs drew 8 rows or fewer (the minimum block size). Those runs failed with `Unable to create Zingg models due to insufficient data`. It now passes 1 to `createBlockingTree`, the same as `TrainingDataFinder` does for an already-sampled frame. The new `TestBlockingTreeUtilSample` test checks that the sample is taken only once. This changes real training as well: the blocking tree is now learned from the requested 50% of the data, not 25%.
 - **No source changes were needed for Scala 2.13.** The 2.12 → 2.13 fixes came with the Spark 4.2 profile (#1414). The four `.scala` files in `spark/client` compile with 2.13.17 under the 4.1 profile.
 
-## Results (run on 2026-11-17, macOS arm64, Maven 3.10.0)
+## Results (run on 2026-12-16, macOS arm64, Maven 3.10.0)
 
-"Baseline" is `main` at `9d1a7f49` before this change. Every run is `mvn clean install -Dmaven.test.failure.ignore=true`, so every module runs its tests even after a failure.
+"Baseline" is `main` at `12bcb785`. The branch is rebased onto it. Every run is `mvn clean install -Dmaven.test.failure.ignore=true`, so every module runs its tests even after a failure.
 
 | Profile | JDK | Baseline: run / fail / error / skip | After: run / fail / error / skip | Delta |
 |---|---|---|---|---|
-| 3.5 | 11 (Temurin 11.0.33) | 450 / 0 / 0 / 2 | 452 / 0 / 0 / 2 | +2 new tests, both pass |
-| 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 452 / 0 / 0 / 2 | same per-test results as 4.2 |
-| 4.2 | 17 (Zulu 17.0.20) | 450 / 0 / 0 / 2 | 452 / 0 / 0 / 2 | +2 new tests, both pass |
-| 3.5 | 17 (no `--add-opens`) | 450 / 1 / 86 / 2 | 452 / 1 / 87 / 2 | +1 error, see below; pre-existing |
-| 3.5 | 17 + `--add-opens` | 450 / 4 / 55 / 2 | 452 / 4 / 55 / 2 | +2 new tests pass; pre-existing |
+| 3.5 | 11 (Temurin 11.0.33) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
+| 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 453 / 0 / 0 / 2 | same per-test results as 4.2 and 3.5 |
+| 4.2 | 17 (Zulu 17.0.20) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
+
+The 3 new tests are `TestSparkRuntimeVersion` (2) and `TestBlockingTreeUtilSample` (1).
+
+**Repeated runs of `TestSparkExecutorsCompound`, the test that failed intermittently:**
+
+| Code | Spark | Passed |
+|---|---|---|
+| Before the fix | 4.1 | 10 / 10, plus 1 failure in a full-suite run |
+| Before the fix | 4.2 | 9 / 10 |
+| Before the fix | 3.5 | 10 / 10 |
+| After the fix | 4.1 | 20 / 20 |
+| After the fix | 4.2 | 20 / 20 |
+| After the fix | 3.5 | 10 / 10 |
+
+The fix makes this failure practically impossible: the sample is now about 31 rows, and drawing 8 or fewer is about a one-in-two-billion chance.
+
+Earlier runs on 2026-11-17, before the rebase, also checked Spark 3.5 on JDK 17. Those results are under Failures below.
 
 The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembly/target/zingg-0.7.0-spark-4.1.4.tar.gz`. The full 4.1 dependency tree contains no `_2.12` artifacts.
 
@@ -62,6 +78,7 @@ The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembl
 | R8 | CI now runs three builds per push. | Takes about 3× the runner time. `fail-fast: false`, and each job is named by profile. **NOT VERIFIED on GitHub Actions** until pushed. |
 | R9 | Only local-mode unit tests were run. | **NOT VERIFIED on a real Spark 4.1 cluster or Databricks.** See the manual smoke test below. |
 | R10 | `TestSparkRuntimeVersion` skips when the expected versions aren't passed in. | It ran (not skipped) in every Maven run above. |
+| R11 | The sampling fix changes training: the blocking tree is now learned from the requested 50% of the data instead of 25%. | Training on large data does more work in this step, and the learned blocking tree can differ from before. All tests pass. **NOT VERIFIED** for speed or match quality on large datasets. |
 
 ## How to verify manually
 
@@ -70,7 +87,7 @@ Use JDK 17 for 4.x and JDK 11 for 3.5.
 ```bash
 # 1. Build and test each profile
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-mvn clean install -Dspark=4.1          # expect BUILD SUCCESS, Tests run: 452, Failures: 0, Errors: 0, Skipped: 2
+mvn clean install -Dspark=4.1          # expect BUILD SUCCESS, Tests run: 453, Failures: 0, Errors: 0, Skipped: 2
 mvn clean install -Dspark=4.2          # same totals
 export JAVA_HOME=$(/usr/libexec/java_home -v 11)
 mvn clean install                      # default 3.5; same totals

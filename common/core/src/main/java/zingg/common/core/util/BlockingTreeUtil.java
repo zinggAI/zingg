@@ -80,8 +80,9 @@ public abstract class BlockingTreeUtil<S, D,R,C,T> {
 	public  Tree<Canopy<R>> createBlockingTreeFromSample(ZFrame<D,R,C> testData,  
 			ZFrame<D,R,C> positives, double sampleFraction, long blockSize, IArguments args, 
             ListMap hashFunctions) throws Exception, ZinggClientException {
-		ZFrame<D,R,C> sample = testData.sample(false, sampleFraction); 
-		return createBlockingTree(sample, positives, sampleFraction, blockSize, args, hashFunctions);
+		ZFrame<D,R,C> sample = testData.sample(false, sampleFraction);
+		// already sampled, so take all of it - passing sampleFraction again would sample twice
+		return createBlockingTree(sample, positives, 1, blockSize, args, hashFunctions);
 	}
 	
 	public void writeBlockingTree(Tree<Canopy<R>> blockingTree, IArguments args, IModelHelper mu) throws Exception, ZinggClientException {
