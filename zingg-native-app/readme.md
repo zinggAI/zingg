@@ -29,7 +29,7 @@ Once the notebooks are deployed, you run them yourself, in order, directly in Da
 
 This app acts using its own Databricks service principal. Before using it, set up the following:
 
-- Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**, so the app can store the JAR there.
+- Add your Volume to the app as a **Unity Catalog volume** resource with **Can read and write**, so the app can store the JAR there. If you change the Volume later, redeploy or restart the app so it picks up the new path.
 - Give the app's service principal access to manage the cluster you plan to use.
 - Give the app's service principal **Can Manage** permission on the Workspace folder where you want the notebooks saved.
 - Give the app's service principal **READ METADATA** on the catalog that holds your Volume, so the app can check your permissions before it writes. Granting it on the catalog also covers its schemas and Volumes. It lets the app see permissions, not read your data.

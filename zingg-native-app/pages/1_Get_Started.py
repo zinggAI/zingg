@@ -1,4 +1,5 @@
 import os
+from urllib.parse import quote
 import streamlit as st
 from utils.db_client import (
     get_workspace_client, get_current_user, list_clusters, check_jar_installed,
@@ -242,7 +243,8 @@ for nb in BUNDLED_NOTEBOOKS:
             try:
                 workspace_id = w.get_workspace_id()
                 host = w.config.host.rstrip("/")
-                notebook_url = f"{host}/?o={workspace_id}#workspace{notebook_path}"
+                # Encode spaces and brackets, which would otherwise end the markdown link early.
+                notebook_url = f"{host}/?o={workspace_id}#workspace{quote(notebook_path, safe='/@')}"
                 st.markdown(f"[Click here to open {nb['display_name']}]({notebook_url})")
             except Exception as e:
                 st.error(f"Could not build notebook link: {e}")
