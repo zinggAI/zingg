@@ -18,7 +18,7 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
   - Jackson versions are now set per profile through `jackson.version` and `jackson.annotations.version`. Spark 3.5 keeps 2.15.2. Spark 4.1 and 4.2 move to 2.21.2, which is what those Spark releases run with.
   - Surefire now tells the tests which Spark and Scala versions the profile expects.
 - **New test `spark/core/src/test/java/zingg/spark/core/TestSparkRuntimeVersion.java`.** It fails if the tests are running on a different Spark or Scala binary version than the selected profile. If the expected versions aren't passed in (for example, when run from an IDE), it skips instead.
-- **`.github/workflows/build.yml`.** CI now builds a matrix: 3.5 on JDK 11, 4.1 on JDK 17 and 4.2 on JDK 17.
+- **`.github/workflows/build.yml`.** CI now builds a matrix: 3.5 on JDK 11, 4.1 on JDK 17, 4.1 on JDK 21 (Temurin; matches Microsoft Fabric Runtime 2.0, issue #1423) and 4.2 on JDK 17.
 - **Fix for an intermittent test failure: `BlockingTreeUtil.createBlockingTreeFromSample`.** It sampled the input, then passed the same fraction to `createBlockingTree`, which sampled it again. The trainer asks for 0.5 but got 0.5 × 0.5 = 25%. With the 63-row test file used by `TestSparkExecutorsCompound`, that leaves about 16 rows, and about 1.3% of runs drew 8 rows or fewer (the minimum block size). Those runs failed with `Unable to create Zingg models due to insufficient data`. It now passes 1 to `createBlockingTree`, the same as `TrainingDataFinder` does for an already-sampled frame. The new `TestBlockingTreeUtilSample` test checks that the sample is taken only once. This changes real training as well: the blocking tree is now learned from the requested 50% of the data, not 25%.
 - **No source changes were needed for Scala 2.13.** The 2.12 → 2.13 fixes came with the Spark 4.2 profile (#1414). The four `.scala` files in `spark/client` compile with 2.13.17 under the 4.1 profile.
 
@@ -31,6 +31,7 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
 | 3.5 | 11 (Temurin 11.0.33) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
 | 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 453 / 0 / 0 / 2 | same per-test results as 4.2 and 3.5 |
 | 4.2 | 17 (Zulu 17.0.20) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
+| 4.1 | 21 (Temurin 21.0.13), run 2026-12-17 | n/a | 453 / 0 / 0 / 2 | identical per-test results to 4.1 on JDK 17 |
 
 The 3 new tests are `TestSparkRuntimeVersion` (2) and `TestBlockingTreeUtilSample` (1).
 
@@ -48,6 +49,22 @@ The 3 new tests are `TestSparkRuntimeVersion` (2) and `TestBlockingTreeUtilSampl
 The fix makes this failure practically impossible: the sample is now about 31 rows, and drawing 8 or fewer is about a one-in-two-billion chance.
 
 Earlier runs on 2026-11-17, before the rebase, also checked Spark 3.5 on JDK 17. Those results are under Failures below.
+
+### Issue #1423: Microsoft Fabric Runtime 2.0 (run 2026-12-17)
+
+Fabric Runtime 2.0 runs Spark 4.1.1, Scala 2.13.17, Java 21 and Python 3.13 (PySpark 4.1.1). With the released 0.7.0 jar, `findTrainingData` and `match` fail there with `NoClassDefFoundError: scala/Serializable`, and `train` fails with `NoSuchMethodError` on `JavaConverters.asScalaIteratorConverter(...)Lscala/collection/convert/Decorators$AsScala`. The 0.7.0 jar is compiled for Scala 2.12, and `javap` on it shows both references; neither exists in Scala 2.13.
+
+Local reproduction: Apache Spark 4.1.1 (`spark-4.1.1-bin-hadoop3`, Scala 2.13.17), Temurin JDK 21.0.13, Python 3.12 with the bundled PySpark 4.1.1. Febrl example (`examples/febrl/test.csv`) with its training samples (`training.csv`), `local[2]`.
+
+| Check | Released 0.7.0 jar | 4.1 jar from this branch |
+|---|---|---|
+| `spark-submit --class zingg.spark.client.SparkClient`: `findTrainingData`, `train`, `match` | all 3 fail: `scala/Serializable` at `DFUtil.scala:21` | all 3 pass; `match` writes 65 rows (19 singletons, 16 pairs, 1 cluster of 14) |
+| Python API (`zingg.client.Zingg(...).initAndExecute()`, the path Fabric notebooks use): same 3 phases | all 3 fail: `Py4JJavaError ... NoClassDefFoundError: scala/Serializable`, same frame as the issue | all 3 pass |
+| `jdeps` against Spark 4.1.1's jars: Scala/Spark classes referenced but missing | 37 (includes `Decorators$AsScala`, `CanBuildFrom`, `GenTraversableOnce`, `StringOps`) | 0 |
+
+The 0.7.0 command-line `train` fails earlier than in the issue (on reading input, `scala/Serializable`); the issue's `NoSuchMethodError` is covered by the `jdeps` row. PySpark 4.1 prints a `FutureWarning` that `SQLContext` is deprecated, from `python/zingg/client.py`; it is harmless today.
+
+**JDK 21 found one test problem, now fixed.** On JDK 21 the first version of `TestBlockingTreeUtilSample` errored with `Mockito cannot mock this class: BlockingTreeUtil`: the project's Mockito 5.2.0 inline mock maker cannot instrument classes on Java 21. That error stopped the build in `common/core`, so no Spark module tests ran. The test now uses a small recording subclass instead of a class mock. It passes on JDK 11, 17 and 21, and still fails (`expected: <1.0> but was: <0.5>`) if the sampling fix is reverted. Other tests only mock interfaces and are unaffected.
 
 The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembly/target/zingg-0.7.0-spark-4.1.4.tar.gz`. The full 4.1 dependency tree contains no `_2.12` artifacts.
 
@@ -75,8 +92,10 @@ The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembl
 | R5 | GraphFrames 0.12.3 is built against Spark 4.1.2; this profile uses 4.1.4. | Graph and clustering tests pass. A patch-level difference only. |
 | R6 | Spark 3.5 on JDK 17 fails locally. | **Pre-existing** (see Failures). 3.5 is only supported on JDK 11. |
 | R7 | Homebrew Maven defaults to JDK 27. | Set `JAVA_HOME` explicitly for every run. |
-| R8 | CI now runs three builds per push. | Takes about 3× the runner time. `fail-fast: false`, and each job is named by profile. **NOT VERIFIED on GitHub Actions** until pushed. |
-| R9 | Only local-mode unit tests were run. | **NOT VERIFIED on a real Spark 4.1 cluster or Databricks.** See the manual smoke test below. |
+| R8 | CI now runs four builds per push (3.5/JDK 11, 4.1/JDK 17, 4.1/JDK 21, 4.2/JDK 17). | Takes about 4× the runner time. `fail-fast: false`, and each job is named by profile and JDK. The JDK 21 job uses Temurin because `adopt` has no Java 21 builds. **NOT VERIFIED on GitHub Actions**: no checks have reported on the PR yet. |
+| R9 | Only local runs. | Local Spark 4.1.1 + JDK 21 `spark-submit` and Python API runs pass (see Issue #1423 above). **NOT VERIFIED on Microsoft Fabric** (its Spark is Microsoft's build `4.1.1.5.5.x`), on Python 3.13, or on Databricks. |
+| R12 | Mockito 5.2.0 cannot mock classes on JDK 21. | Fixed for the one affected test. Any new test that mocks a class (not an interface) will fail in the JDK 21 CI job. Upgrading Mockito is out of scope here. |
+| R13 | Spark 4.2 has not been run on JDK 21. | **NOT VERIFIED.** Only 4.1 got a JDK 21 run and CI job. |
 | R10 | `TestSparkRuntimeVersion` skips when the expected versions aren't passed in. | It ran (not skipped) in every Maven run above. |
 | R11 | The sampling fix changes training: the blocking tree is now learned from the requested 50% of the data instead of 25%. | Training on large data does more work in this step, and the learned blocking tree can differ from before. All tests pass. **NOT VERIFIED** for speed or match quality on large datasets. |
 
@@ -107,9 +126,9 @@ mvn -Dspark=4.1 -pl spark/core -am dependency:tree \
 mvn -Dspark=4.1 dependency:tree | grep -c "_2\.12"                       # expect 0
 ```
 
-### Cluster smoke test (not yet done)
+### Cluster smoke test (local Spark 4.1.1 done; Fabric and real clusters not yet)
 
-On a Spark 4.1.x cluster (Scala 2.13, JDK 17), unpack `zingg-0.7.0-spark-4.1.4.tar.gz`. Point `SPARK_HOME` at the cluster's Spark and run the Febrl example:
+On a Spark 4.1.x cluster (Scala 2.13, JDK 17 or 21), unpack `zingg-0.7.0-spark-4.1.4.tar.gz`. Point `SPARK_HOME` at the cluster's Spark and run the Febrl example:
 
 ```bash
 ./scripts/zingg.sh --phase findTrainingData --conf examples/febrl/config.json

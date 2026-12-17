@@ -21,6 +21,11 @@ jobs:
             java: '11'
           - spark: '4.1'
             java: '17'
+          # Microsoft Fabric Runtime 2.0 runs Spark 4.1 on Java 21 (issue #1423).
+          # The 'adopt' distribution has no Java 21 builds, so use Temurin here.
+          - spark: '4.1'
+            java: '21'
+            distribution: 'temurin'
           - spark: '4.2'
             java: '17'
     steps:
@@ -29,7 +34,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: ${{ matrix.java }}
-          distribution: 'adopt'
+          distribution: ${{ matrix.distribution || 'adopt' }}
           cache: maven
       - name: Build
         run: mvn install -Dspark=${{ matrix.spark }}
