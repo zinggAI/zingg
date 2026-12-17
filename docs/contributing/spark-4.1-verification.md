@@ -33,6 +33,7 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
 | 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 453 / 0 / 0 / 2 | same per-test results as 4.2 and 3.5 |
 | 4.2 | 17 (Zulu 17.0.20) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
 | 4.1 | 21 (Temurin 21.0.13), run 2026-12-17 | n/a | 453 / 0 / 0 / 2 | identical per-test results to 4.1 on JDK 17 |
+| 4.2 | 21 (Temurin 21.0.13), run 2026-12-17 | n/a | 453 / 0 / 0 / 2 | identical per-test results to 4.2 on JDK 17 and 4.1 on JDK 21; log shows `Running Spark version 4.2.0` |
 
 The 3 new tests are `TestSparkRuntimeVersion` (2) and `TestBlockingTreeUtilSample` (1).
 
@@ -115,7 +116,7 @@ The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembl
 | R14 | The PyPI `zingg==0.7.0` Python client does not work with jars built from current `main` (`ClientOptions.EMAIL` removed in #1419). | **Pre-existing on `main`, not caused by this PR.** A Spark 4.1 release needs a matching Python package. |
 | R15 | `py4j` pin loosened from `==0.10.9` to `>=0.10.9,<0.10.10`. | Lets pip keep PySpark's own py4j (0.10.9.7 for 3.5, 0.10.9.9 for 4.1). Runtime on 0.10.9 and 0.10.9.9 both tested. |
 | R12 | Mockito 5.2.0 cannot mock classes on JDK 21. | Fixed for the one affected test. Any new test that mocks a class (not an interface) will fail in the JDK 21 CI job. Upgrading Mockito is out of scope here. |
-| R13 | Spark 4.2 has not been run on JDK 21. | **NOT VERIFIED.** Only 4.1 got a JDK 21 run and CI job. |
+| R13 | Spark 4.2 on JDK 21. | Full suite run locally: 453 / 0 / 0 / 2, identical to JDK 17. There is no 4.2 / JDK 21 CI job; only 4.1 has one. |
 | R10 | `TestSparkRuntimeVersion` skips when the expected versions aren't passed in. | It ran (not skipped) in every Maven run above. |
 | R11 | The sampling fix changes training: the blocking tree is now learned from the requested 50% of the data instead of 25%. | Training on large data does more work in this step, and the learned blocking tree can differ from before. All tests pass. **NOT VERIFIED** for speed or match quality on large datasets. |
 
