@@ -161,7 +161,7 @@ try:
         include_package_data=True,
         scripts=scripts,
         license='https://github.com/zinggAI/zingg/blob/main/LICENSE',
-        install_requires=['py4j==0.10.9'],
+        install_requires=['py4j>=0.10.9,<0.10.10'],  # any 0.10.9.x, so PySpark 3.5 (0.10.9.7) and 4.x (0.10.9.9) keep their own py4j
         extras_require={
             'zingg': ['pyspark>=3.1.2']
         },
