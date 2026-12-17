@@ -20,6 +20,7 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
 - **New test `spark/core/src/test/java/zingg/spark/core/TestSparkRuntimeVersion.java`.** It fails if the tests are running on a different Spark or Scala binary version than the selected profile. If the expected versions aren't passed in (for example, when run from an IDE), it skips instead.
 - **`.github/workflows/build.yml`.** CI now builds a matrix: 3.5 on JDK 11, 4.1 on JDK 17, 4.1 on JDK 21 (Temurin; matches Microsoft Fabric Runtime 2.0, issue #1423) and 4.2 on JDK 17.
 - **Fix for an intermittent test failure: `BlockingTreeUtil.createBlockingTreeFromSample`.** It sampled the input, then passed the same fraction to `createBlockingTree`, which sampled it again. The trainer asks for 0.5 but got 0.5 × 0.5 = 25%. With the 63-row test file used by `TestSparkExecutorsCompound`, that leaves about 16 rows, and about 1.3% of runs drew 8 rows or fewer (the minimum block size). Those runs failed with `Unable to create Zingg models due to insufficient data`. It now passes 1 to `createBlockingTree`, the same as `TrainingDataFinder` does for an already-sampled frame. The new `TestBlockingTreeUtilSample` test checks that the sample is taken only once. This changes real training as well: the blocking tree is now learned from the requested 50% of the data, not 25%.
+- **`python/setup.py`.** The `py4j==0.10.9` pin is now `py4j>=0.10.9,<0.10.10`, so `pip install zingg` no longer downgrades PySpark's own py4j (0.10.9.7 for 3.5, 0.10.9.9 for 4.1).
 - **No source changes were needed for Scala 2.13.** The 2.12 → 2.13 fixes came with the Spark 4.2 profile (#1414). The four `.scala` files in `spark/client` compile with 2.13.17 under the 4.1 profile.
 
 ## Results (run on 2026-12-16, macOS arm64, Maven 3.10.0)
@@ -64,6 +65,23 @@ Local reproduction: Apache Spark 4.1.1 (`spark-4.1.1-bin-hadoop3`, Scala 2.13.17
 
 The 0.7.0 command-line `train` fails earlier than in the issue (on reading input, `scala/Serializable`); the issue's `NoSuchMethodError` is covered by the `jdeps` row. PySpark 4.1 prints a `FutureWarning` that `SQLContext` is deprecated, from `python/zingg/client.py`; it is harmless today.
 
+#### Python 3.13.11 and the Fabric notebook flow
+
+Rerun with Python 3.13.11 (Fabric's version; python-build-standalone `20251205`, checksum verified), PySpark 4.1.1, Spark 4.1.1, JDK 21.0.13. The "notebook flow" mirrors `examples/fabric/ExampleNotebook.ipynb` in one Python session: `ZinggWithSpark`, 5 rounds of `findTrainingData` + labelling through `getUnmarkedRecords` / `writeLabelledOutputFromPandas` (labels filled in automatically from the febrl record ids instead of widgets), then `train` and `match`.
+
+| Run | Result |
+|---|---|
+| Python API, 3 phases, released 0.7.0 jar | ❌ all 3: `NoClassDefFoundError: scala/Serializable` |
+| Python API, 3 phases, 4.1 jar | ✅ all 3 |
+| Notebook flow, 4.1 jar, PySpark from the Spark distribution | ✅ ~89 labelled pairs; `match` gives 65 rows in 33 clusters, all 33 pure, 23 of 27 true entities kept together |
+| Notebook flow, PySpark 4.1.1 from pip + `pip install zingg==0.7.0` (PyPI) + released 0.7.0 jar | ❌ same trace as the issue: `scala/Serializable` at `DFUtil.scala:21` → `SparkDSUtil.addRowNumber` |
+| Notebook flow, PySpark 4.1.1 from pip + `pip install zingg==0.7.0` (PyPI) + 4.1 jar | ❌ `Py4JError: zingg.common.client.ClientOptions.EMAIL does not exist in the JVM` (see below) |
+| Notebook flow, PySpark 4.1.1 from pip + Zingg sdist built from this branch (bundles the 4.1 jar) | ✅ passes; `pip check` clean, py4j stays 0.10.9.9 |
+
+**py4j pin (fixed in this PR).** `python/setup.py` pinned `py4j==0.10.9`. PySpark 4.1.1 requires `py4j>=0.10.9.7,<0.10.9.10` and PySpark 3.5.5 requires `py4j==0.10.9.7`, so `pip install zingg` downgraded PySpark's py4j and pip reported a conflict (`ResolutionImpossible` when both are requested together). The pin is now `py4j>=0.10.9,<0.10.10`. Runtime was not affected in local tests: all phases also passed with py4j forced back to 0.10.9.
+
+**PyPI client vs. jars built from `main` (not fixed here).** The published `zingg==0.7.0` Python package reads `ClientOptions.EMAIL`, which `main` removed in #1419. So the PyPI client fails against any jar built from current `main`, whatever the Spark version. Fabric users need the Python package and the jar built from the same commit.
+
 **JDK 21 found one test problem, now fixed.** On JDK 21 the first version of `TestBlockingTreeUtilSample` errored with `Mockito cannot mock this class: BlockingTreeUtil`: the project's Mockito 5.2.0 inline mock maker cannot instrument classes on Java 21. That error stopped the build in `common/core`, so no Spark module tests ran. The test now uses a small recording subclass instead of a class mock. It passes on JDK 11, 17 and 21, and still fails (`expected: <1.0> but was: <0.5>`) if the sampling fix is reverted. Other tests only mock interfaces and are unaffected.
 
 The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembly/target/zingg-0.7.0-spark-4.1.4.tar.gz`. The full 4.1 dependency tree contains no `_2.12` artifacts.
@@ -93,7 +111,9 @@ The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembl
 | R6 | Spark 3.5 on JDK 17 fails locally. | **Pre-existing** (see Failures). 3.5 is only supported on JDK 11. |
 | R7 | Homebrew Maven defaults to JDK 27. | Set `JAVA_HOME` explicitly for every run. |
 | R8 | CI now runs four builds per push (3.5/JDK 11, 4.1/JDK 17, 4.1/JDK 21, 4.2/JDK 17). | Takes about 4× the runner time. `fail-fast: false`, and each job is named by profile and JDK. The JDK 21 job uses Temurin because `adopt` has no Java 21 builds. **NOT VERIFIED on GitHub Actions**: no checks have reported on the PR yet. |
-| R9 | Only local runs. | Local Spark 4.1.1 + JDK 21 `spark-submit` and Python API runs pass (see Issue #1423 above). **NOT VERIFIED on Microsoft Fabric** (its Spark is Microsoft's build `4.1.1.5.5.x`), on Python 3.13, or on Databricks. |
+| R9 | Only local runs. | Local Spark 4.1.1 + JDK 21 `spark-submit`, Python API and Fabric notebook flow pass, including on Python 3.13.11 (see Issue #1423 above). **NOT VERIFIED on Microsoft Fabric** (its Spark is Microsoft's build `4.1.1.5.5.x`, OneLake `abfss://` paths, `notebookutils`) or on Databricks. |
+| R14 | The PyPI `zingg==0.7.0` Python client does not work with jars built from current `main` (`ClientOptions.EMAIL` removed in #1419). | **Pre-existing on `main`, not caused by this PR.** A Spark 4.1 release needs a matching Python package. |
+| R15 | `py4j` pin loosened from `==0.10.9` to `>=0.10.9,<0.10.10`. | Lets pip keep PySpark's own py4j (0.10.9.7 for 3.5, 0.10.9.9 for 4.1). Runtime on 0.10.9 and 0.10.9.9 both tested. |
 | R12 | Mockito 5.2.0 cannot mock classes on JDK 21. | Fixed for the one affected test. Any new test that mocks a class (not an interface) will fail in the JDK 21 CI job. Upgrading Mockito is out of scope here. |
 | R13 | Spark 4.2 has not been run on JDK 21. | **NOT VERIFIED.** Only 4.1 got a JDK 21 run and CI job. |
 | R10 | `TestSparkRuntimeVersion` skips when the expected versions aren't passed in. | It ran (not skipped) in every Maven run above. |
