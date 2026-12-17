@@ -35,7 +35,7 @@ jobs:
       - name: setup python
         uses: actions/setup-python@v5
         with:
-          python-version: 3.12.7 #install the python needed
+          python-version: "3.12" # latest 3.12.x available for the runner OS
       - uses: actions/setup-java@v4
         with:
           java-version: '11'

@@ -15,6 +15,8 @@ This page describes the workflow you follow once Zingg is installed.\
 For installing Zingg on your platform → [Install Zingg](install-zingg.md).
 
 New to entity resolution or want to understand the problem space before diving in? → [Entity Resolution](../entity-resolution/)
+
+Prefer to have an AI coding agent run these steps for you? → [Agentic Entity Resolution](agentic-entity-resolution.md)
 {% endhint %}
 
 {% stepper %}

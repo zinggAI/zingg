@@ -106,6 +106,10 @@ As long as your input columns and field types are not changing, the same model w
 
 </details>
 
+{% hint style="success" icon="right-long" %}
+Want your AI coding agent to run this on your own data? See [Agentic Entity Resolution](agentic-entity-resolution.md).
+{% endhint %}
+
 {% hint style="warning" icon="right-long" %}
 Enterprise adds persistent identity with Zingg ID, incremental matching, and production-grade notebooks. [Talk to us about Enterprise](https://www.zingg.ai/company/contact/contact)
 {% endhint %}
