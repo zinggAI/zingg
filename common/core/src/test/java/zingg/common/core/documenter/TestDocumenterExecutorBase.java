@@ -1,6 +1,10 @@
 package zingg.common.core.documenter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -81,6 +85,29 @@ public abstract class TestDocumenterExecutorBase<S, D, R, C, T> {
     @BeforeEach
     public void setUp() throws ZinggClientException {
         docArguments = getTestArguments().get(getClass());
+    }
+
+    /** the number of unmarked rows whose cluster is not in the marked pairs, so they stay after the left_anti join */
+    protected long getExpectedUnmarkedCount() {
+        Set<String> markedClusters = new HashSet<String>();
+        for (DocumenterPairRecord r : DocumenterPairData.getMarkedRecords()) {
+            markedClusters.add(r.z_cluster);
+        }
+        long count = 0;
+        for (DocumenterPairRecord r : DocumenterPairData.getUnmarkedRecords()) {
+            if (!markedClusters.contains(r.z_cluster)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Test
+    public void testMarkedAndUnmarkedRecordCounts() throws Exception {
+        assertEquals(DocumenterPairData.getMarkedRecords().size(), getMarkedRecordsDF().count(),
+                "wrong number of marked records");
+        assertEquals(getExpectedUnmarkedCount(), getUnmarkedRecordsDF().count(),
+                "wrong number of unmarked records");
     }
 
     @Test
