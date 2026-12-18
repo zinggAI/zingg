@@ -1,5 +1,8 @@
 package zingg.spark.core.documenter;
 
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -19,7 +22,6 @@ import zingg.common.client.ZFrame;
 import zingg.common.client.ZinggClientException;
 import zingg.common.client.util.IWithSession;
 import zingg.common.client.util.WithSession;
-import zingg.common.core.documenter.ModelDocumenter;
 import zingg.common.core.documenter.TestDocumenterExecutorBase;
 import zingg.common.core.executor.Documenter;
 import zingg.spark.client.util.SparkDFObjectUtil;
@@ -51,28 +53,16 @@ public class TestSparkDocumenterExecutor
         ZFrame<Dataset<Row>, Row, Column> markedDF = getMarkedRecordsDF();
         ZFrame<Dataset<Row>, Row, Column> unmarkedDF = getUnmarkedRecordsDF();
 
-        // the model documenter gets the in-memory pairs, so no parquet file is read
-        SparkDocumenter documenter = new SparkDocumenter(zinggSparkContext) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            public ModelDocumenter<SparkSession, Dataset<Row>, Row, Column, DataType> getModelDocumenter() {
-                return new SparkModelDocumenter(getContext(), getArgs(), getClientOptions()) {
-                    private static final long serialVersionUID = 1L;
-
-                    @Override
-                    public ZFrame<Dataset<Row>, Row, Column> getMarkedRecords() {
-                        return markedDF;
-                    }
-
-                    @Override
-                    public ZFrame<Dataset<Row>, Row, Column> getUnmarkedRecords() {
-                        return unmarkedDF;
-                    }
-                };
-            }
-        };
+        SparkDocumenter documenter = spy(new SparkDocumenter(zinggSparkContext));
         documenter.init(docArguments, sparkSession, new ClientOptions());
+
+        // the model documenter gets the in-memory pairs, so no parquet file is read
+        SparkModelDocumenter modelDocumenter = spy(new SparkModelDocumenter(
+                documenter.getContext(), documenter.getArgs(), documenter.getClientOptions()));
+        doReturn(markedDF).when(modelDocumenter).getMarkedRecords();
+        doReturn(unmarkedDF).when(modelDocumenter).getUnmarkedRecords();
+        doReturn(modelDocumenter).when(documenter).getModelDocumenter();
+
         return documenter;
     }
 
