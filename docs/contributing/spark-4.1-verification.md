@@ -19,36 +19,25 @@ The Scala, Netty, lz4 and Jackson versions match the ones each Spark release shi
   - Surefire now tells the tests which Spark and Scala versions the profile expects.
 - **New test `spark/core/src/test/java/zingg/spark/core/TestSparkRuntimeVersion.java`.** It fails if the tests are running on a different Spark or Scala binary version than the selected profile. If the expected versions aren't passed in (for example, when run from an IDE), it skips instead.
 - **`.github/workflows/build.yml`.** CI now builds a matrix: 3.5 on JDK 11, 4.1 on JDK 17, 4.1 on JDK 21 (Temurin; matches Microsoft Fabric Runtime 2.0, issue #1423) and 4.2 on JDK 17.
-- **Fix for an intermittent test failure: `BlockingTreeUtil.createBlockingTreeFromSample`.** It sampled the input, then passed the same fraction to `createBlockingTree`, which sampled it again. The trainer asks for 0.5 but got 0.5 × 0.5 = 25%. With the 63-row test file used by `TestSparkExecutorsCompound`, that leaves about 16 rows, and about 1.3% of runs drew 8 rows or fewer (the minimum block size). Those runs failed with `Unable to create Zingg models due to insufficient data`. It now passes 1 to `createBlockingTree`, the same as `TrainingDataFinder` does for an already-sampled frame. The new `TestBlockingTreeUtilSample` test checks that the sample is taken only once. This changes real training as well: the blocking tree is now learned from the requested 50% of the data, not 25%.
+- **The blocking-sample change is no longer in this PR.** An earlier version also changed `BlockingTreeUtil.createBlockingTreeFromSample` to fix an intermittent `TestSparkExecutorsCompound` failure. As requested in review, it moved to its own PR (#1446), reworked so that existing models do not change. This PR leaves `common/core` identical to `main`.
 - **`python/setup.py`.** The `py4j==0.10.9` pin is now `py4j>=0.10.9,<0.10.10`, so `pip install zingg` no longer downgrades PySpark's own py4j (0.10.9.7 for 3.5, 0.10.9.9 for 4.1).
 - **No source changes were needed for Scala 2.13.** The 2.12 → 2.13 fixes came with the Spark 4.2 profile (#1414). The four `.scala` files in `spark/client` compile with 2.13.17 under the 4.1 profile.
 
-## Results (run on 2026-12-16, macOS arm64, Maven 3.10.0)
+## Results (macOS arm64, Maven 3.10.0)
 
 "Baseline" is `main` at `12bcb785`. The branch is rebased onto it. Every run is `mvn clean install -Dmaven.test.failure.ignore=true`, so every module runs its tests even after a failure.
 
-| Profile | JDK | Baseline: run / fail / error / skip | After: run / fail / error / skip | Delta |
+Runs on 2026-12-20, after the blocking-sample change moved to #1446:
+
+| Profile | JDK | Baseline (`main`): run / fail / error / skip | This PR: run / fail / error / skip | Delta |
 |---|---|---|---|---|
-| 3.5 | 11 (Temurin 11.0.33) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
-| 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 453 / 0 / 0 / 2 | same per-test results as 4.2 and 3.5 |
-| 4.2 | 17 (Zulu 17.0.20) | 450 / 0 / 0 / 2 | 453 / 0 / 0 / 2 | +3 new tests, all pass |
-| 4.1 | 21 (Temurin 21.0.13), run 2026-12-17 | n/a | 453 / 0 / 0 / 2 | identical per-test results to 4.1 on JDK 17 |
-| 4.2 | 21 (Temurin 21.0.13), run 2026-12-17 | n/a | 453 / 0 / 0 / 2 | identical per-test results to 4.2 on JDK 17 and 4.1 on JDK 21; log shows `Running Spark version 4.2.0` |
+| 3.5 | 11 (Temurin 11.0.33) | 450 / 0 / 0 / 2 | 452 / 0 / 0 / 2 | +2 new tests, all pass |
+| 4.1 | 17 (Zulu 17.0.20) | n/a (no profile before) | 452 / 0 / 0 / 2 | same per-test results as 3.5 |
+| 4.1 | 21 (Temurin 21.0.13) | n/a | 452 / 0 / 0 / 2 | log shows `Running Spark version 4.1.4` |
 
-The 3 new tests are `TestSparkRuntimeVersion` (2) and `TestBlockingTreeUtilSample` (1).
+The 2 new tests are `TestSparkRuntimeVersion`.
 
-**Repeated runs of `TestSparkExecutorsCompound`, the test that failed intermittently:**
-
-| Code | Spark | Passed |
-|---|---|---|
-| Before the fix | 4.1 | 10 / 10, plus 1 failure in a full-suite run |
-| Before the fix | 4.2 | 9 / 10 |
-| Before the fix | 3.5 | 10 / 10 |
-| After the fix | 4.1 | 20 / 20 |
-| After the fix | 4.2 | 20 / 20 |
-| After the fix | 3.5 | 10 / 10 |
-
-The fix makes this failure practically impossible: the sample is now about 31 rows, and drawing 8 or fewer is about a one-in-two-billion chance.
+Earlier runs (2026-12-16/17) still included the blocking-sample change and its test, so they show 453. With it: 4.2 on JDK 17 and JDK 21 both 453 / 0 / 0 / 2, identical per test to 4.1. Spark 4.2 was not rerun after the split; this PR does not change anything 4.2 uses apart from the Jackson version and shared `--add-opens` property, both of which those runs covered.
 
 Earlier runs on 2026-11-17, before the rebase, also checked Spark 3.5 on JDK 17. Those results are under Failures below.
 
@@ -83,7 +72,7 @@ Rerun with Python 3.13.11 (Fabric's version; python-build-standalone `20251205`,
 
 **PyPI client vs. jars built from `main` (not fixed here).** The published `zingg==0.7.0` Python package reads `ClientOptions.EMAIL`, which `main` removed in #1419. So the PyPI client fails against any jar built from current `main`, whatever the Spark version. Fabric users need the Python package and the jar built from the same commit.
 
-**JDK 21 found one test problem, now fixed.** On JDK 21 the first version of `TestBlockingTreeUtilSample` errored with `Mockito cannot mock this class: BlockingTreeUtil`: the project's Mockito 5.2.0 inline mock maker cannot instrument classes on Java 21. That error stopped the build in `common/core`, so no Spark module tests ran. The test now uses a small recording subclass instead of a class mock. It passes on JDK 11, 17 and 21, and still fails (`expected: <1.0> but was: <0.5>`) if the sampling fix is reverted. Other tests only mock interfaces and are unaffected.
+**JDK 21 and Mockito.** The project's Mockito 5.2.0 inline mock maker cannot mock classes on Java 21 (`Mockito cannot mock this class`). No test in this PR mocks a class, so the full suite passes on JDK 21. Any future test that mocks a class will fail in the JDK 21 CI job (R12).
 
 The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembly/target/zingg-0.7.0-spark-4.1.4.tar.gz`. The full 4.1 dependency tree contains no `_2.12` artifacts.
 
@@ -115,10 +104,10 @@ The 4.1 log shows `Running Spark version 4.1.4`. The 4.1 build produces `assembl
 | R9 | Only local runs. | Local Spark 4.1.1 + JDK 21 `spark-submit`, Python API and Fabric notebook flow pass, including on Python 3.13.11 (see Issue #1423 above). **NOT VERIFIED on Microsoft Fabric** (its Spark is Microsoft's build `4.1.1.5.5.x`, OneLake `abfss://` paths, `notebookutils`) or on Databricks. |
 | R14 | The PyPI `zingg==0.7.0` Python client does not work with jars built from current `main` (`ClientOptions.EMAIL` removed in #1419). | **Pre-existing on `main`, not caused by this PR.** A Spark 4.1 release needs a matching Python package. |
 | R15 | `py4j` pin loosened from `==0.10.9` to `>=0.10.9,<0.10.10`. | Lets pip keep PySpark's own py4j (0.10.9.7 for 3.5, 0.10.9.9 for 4.1). Runtime on 0.10.9 and 0.10.9.9 both tested. |
-| R12 | Mockito 5.2.0 cannot mock classes on JDK 21. | Fixed for the one affected test. Any new test that mocks a class (not an interface) will fail in the JDK 21 CI job. Upgrading Mockito is out of scope here. |
-| R13 | Spark 4.2 on JDK 21. | Full suite run locally: 453 / 0 / 0 / 2, identical to JDK 17. There is no 4.2 / JDK 21 CI job; only 4.1 has one. |
+| R12 | Mockito 5.2.0 cannot mock classes on JDK 21. | No test in this PR mocks a class. Any new test that mocks a class (not an interface) will fail in the JDK 21 CI job. Upgrading Mockito is out of scope here. |
+| R13 | Spark 4.2 on JDK 21. | Full suite run locally (before the split, so 453 / 0 / 0 / 2), identical to JDK 17. There is no 4.2 / JDK 21 CI job; only 4.1 has one. |
 | R10 | `TestSparkRuntimeVersion` skips when the expected versions aren't passed in. | It ran (not skipped) in every Maven run above. |
-| R11 | The sampling fix changes training: the blocking tree is now learned from the requested 50% of the data instead of 25%. | Training on large data does more work in this step, and the learned blocking tree can differ from before. All tests pass. **NOT VERIFIED** for speed or match quality on large datasets. |
+| R11 | `TestSparkExecutorsCompound#testExecutors` fails about 1 run in 100 with "insufficient data". | **Pre-existing on `main`, not caused by this PR**: the blocking tree is learnt from about 16 of the test's 63 rows and sometimes gets 8 or fewer. A CI run can fail on it in any profile; rerun the job. Fixed separately in #1446. |
 
 ## How to verify manually
 
@@ -127,7 +116,7 @@ Use JDK 17 for 4.x and JDK 11 for 3.5.
 ```bash
 # 1. Build and test each profile
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-mvn clean install -Dspark=4.1          # expect BUILD SUCCESS, Tests run: 453, Failures: 0, Errors: 0, Skipped: 2
+mvn clean install -Dspark=4.1          # expect BUILD SUCCESS, Tests run: 452, Failures: 0, Errors: 0, Skipped: 2
 mvn clean install -Dspark=4.2          # same totals
 export JAVA_HOME=$(/usr/libexec/java_home -v 11)
 mvn clean install                      # default 3.5; same totals
