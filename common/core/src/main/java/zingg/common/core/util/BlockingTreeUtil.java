@@ -51,7 +51,20 @@ public abstract class BlockingTreeUtil<S, D,R,C,T> {
 			LOG.debug("Learning blocking rules for sample count " + totalCount  
 				+ " and pos " + positives.count() + " and testData count " + testData.count());
 		}
-		if (blockSize == -1) blockSize = Heuristics.getMaxBlockSize(totalCount, args.getBlockSize());
+		long maxBlockSize = (blockSize == -1) ? Heuristics.getMaxBlockSize(totalCount, args.getBlockSize()) : blockSize;
+		if (sampleFraction < 1 && totalCount <= maxBlockSize) {
+			// A root block no bigger than the block size cannot be split, so
+			// Block.getBlockingTree would fail with "insufficient data". This only
+			// happens on very small inputs where an unlucky sample leaves too few
+			// rows. Learn from all of testData instead. Inputs whose sample is big
+			// enough take the path above unchanged, so existing models are not affected.
+			LOG.warn("Sample of " + totalCount + " rows is too small to learn indexing rules at block size "
+				+ maxBlockSize + ", using all rows instead");
+			sample = testData.cache();
+			totalCount = sample.count();
+			if (blockSize == -1) maxBlockSize = Heuristics.getMaxBlockSize(totalCount, args.getBlockSize());
+		}
+		blockSize = maxBlockSize;
 		LOG.info("Learning indexing rules for block size " + blockSize);
        
 		positives = positives.coalesce(1); 
@@ -80,6 +93,10 @@ public abstract class BlockingTreeUtil<S, D,R,C,T> {
 	public  Tree<Canopy<R>> createBlockingTreeFromSample(ZFrame<D,R,C> testData,  
 			ZFrame<D,R,C> positives, double sampleFraction, long blockSize, IArguments args, 
             ListMap hashFunctions) throws Exception, ZinggClientException {
+		// createBlockingTree samples again, so the tree is learnt on about
+		// sampleFraction * sampleFraction of testData (25% for the trainer's 0.5).
+		// Kept as is: Heuristics.getMaxBlockSize is applied to that sample's count,
+		// and changing the fraction would change models trained on existing labels.
 		ZFrame<D,R,C> sample = testData.sample(false, sampleFraction); 
 		return createBlockingTree(sample, positives, sampleFraction, blockSize, args, hashFunctions);
 	}
