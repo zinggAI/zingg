@@ -19,8 +19,16 @@ public class DocumenterPairData {
     private static final double PREDICTION = -1.0;
     private static final double SCORE = 0.0;
 
-    /** 19 labelled pairs: 8 match pairs and 11 non-match pairs. */
+    /** the first 16 pairs (32 rows) are marked; the last 3 pairs are not marked yet */
+    private static final int MARKED_ROWS = 32;
+
+    /** 16 labelled pairs: 6 match pairs and 10 non-match pairs. */
     public static List<DocumenterPairRecord> getMarkedRecords() {
+        return new ArrayList<DocumenterPairRecord>(getAllPairs().subList(0, MARKED_ROWS));
+    }
+
+    /** the 19 pairs of the old marked parquet: 8 match pairs and 11 non-match pairs */
+    private static List<DocumenterPairRecord> getAllPairs() {
         List<DocumenterPairRecord> sample = new ArrayList<DocumenterPairRecord>();
         sample.add(record("1638895363175:0", 1L, 0, "rec-1021-dup-0", " thomas", " georgze", "1", " mcmanus place", " ", " north turarmurra", "3130", " sa", "19630225", "5460534"));
         sample.add(record("1638895363175:0", 9L, 0, "rec-1024-org", " takeisha", " freeborn", "6", " suttor street", " the groves street", " wentworth falls", "4615", " vic", "19620206", "8111362"));
@@ -64,12 +72,12 @@ public class DocumenterPairData {
     }
 
     /**
-     * The unmarked parquet has the same 19 pairs as the marked parquet,
-     * with z_isMatch set to unknown.
+     * All 19 pairs with z_isMatch set to unknown, as in the unmarked parquet.
+     * The left_anti join removes the 16 marked pairs; the last 3 pairs stay.
      */
     public static List<DocumenterPairRecord> getUnmarkedRecords() {
         List<DocumenterPairRecord> sample = new ArrayList<DocumenterPairRecord>();
-        for (DocumenterPairRecord r : getMarkedRecords()) {
+        for (DocumenterPairRecord r : getAllPairs()) {
             sample.add(new DocumenterPairRecord(r.z_cluster, r.z_zid, r.z_prediction, r.z_score,
                     ColValues.MATCH_TYPE_UNKNOWN, r.z_zsource, r.recId, r.fname, r.lname, r.stNo,
                     r.add1, r.add2, r.city, r.areacode, r.state, r.dob, r.ssn));
