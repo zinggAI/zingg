@@ -13,11 +13,13 @@ updates:
       # --- provided scope: supplied by the Spark runtime, not shipped by Zingg ---
       - dependency-name: "org.apache.spark:*"
       - dependency-name: "org.scala-lang:*"
+    open-pull-requests-limit: 0
 
   - package-ecosystem: "pip"
     directory: "/python"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
 
   - package-ecosystem: "github-actions"
     directory: "/"
