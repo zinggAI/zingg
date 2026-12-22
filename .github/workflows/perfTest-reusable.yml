@@ -23,7 +23,7 @@ jobs:
       INPUT: ${{ inputs.input_file }}
     steps:
       - name: checkout repo content
-        uses: actions/checkout@v4 # checkout the repository content to github runner.
+        uses: actions/checkout@v7 # checkout the repository content to github runner.
       - name: Load Spark config
         id: cfg
         run: |
