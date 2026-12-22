@@ -106,7 +106,7 @@
 		<maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
 		<maven-jar-plugin.version>2.3.2</maven-jar-plugin.version>
 		<commons.lang.version>2.3</commons.lang.version>
-		<shade.plugin.version>2.4.3</shade.plugin.version>
+		<shade.plugin.version>3.6.2</shade.plugin.version>
 		<mainClass>zingg.client.Client</mainClass>
 	</properties>
 
