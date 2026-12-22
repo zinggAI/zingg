@@ -70,7 +70,7 @@
 				<maven.compiler.target>17</maven.compiler.target>
 				<netty.version>4.2.13.Final</netty.version>
 				<lz4.groupId>at.yawk.lz4</lz4.groupId>
-				<lz4.version>1.11.0</lz4.version>
+				<lz4.version>1.16.0</lz4.version>
 				<!-- JDK 17+ strong encapsulation requires these opens for Spark's reflective access to JDK internals, matching org.apache.spark.launcher.JavaModuleOptions -->
 				<test.extraJavaModuleOptions>
 					--add-modules=jdk.incubator.vector
