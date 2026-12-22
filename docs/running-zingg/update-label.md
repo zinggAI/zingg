@@ -32,7 +32,7 @@ zingg.initAndExecute()
 
 ### What happens next
 
-The command opens an interactive prompt in the terminal. Enter the cluster ID of the pair you want to relabel, review the pair it displays, then enter the corrected decision: Match (1), No Match (2), or Can't Say (0). Enter 9 at either prompt to exit.
+The command opens an interactive prompt in the terminal. Enter the cluster ID of the pair you want to relabel, review the pair it displays, then enter the corrected decision: Match (1), No Match (0), or Not Sure (2). Enter 9 at either prompt to exit.
 
 {% hint style="success" icon="right-long" %}
 After updating labels, run [Generate Model Documentation](generate-model-documentation.md) again to confirm the change, then re-run `train` once you're satisfied.
