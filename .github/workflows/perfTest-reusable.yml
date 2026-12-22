@@ -33,7 +33,7 @@ jobs:
           echo "hadoop_version=$HADOOP_VERSION" >> "$GITHUB_OUTPUT"
           echo "spark_url=$SPARK_URL" >> "$GITHUB_OUTPUT"
       - name: setup python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12" # latest 3.12.x available for the runner OS
       - uses: actions/setup-java@v4
