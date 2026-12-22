@@ -46,9 +46,7 @@ public class SparkBlockingTreeUtil extends BlockingTreeUtil<SparkSession, Datase
     }
 
     public StructType appendHashCol(StructType s) {
-        // plain StructType instead of spark ml SchemaUtils.appendColumn, so blocking does not need
-        // spark-mllib on the classpath (it is not there for Spark Connect clients)
-        StructType retSchema = s.add(ColName.HASH_COL, DataTypes.IntegerType, false);
+        StructType retSchema = SchemaUtils.appendColumn(s, ColName.HASH_COL, DataTypes.LongType, false);
         LOG.debug("returning schema after step 1 is " + retSchema);
         return retSchema;
 }
