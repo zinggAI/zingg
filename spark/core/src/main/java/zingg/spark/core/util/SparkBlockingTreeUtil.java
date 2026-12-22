@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.apache.spark.ml.util.SchemaUtils;
 import org.apache.spark.sql.Column;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Encoders;
@@ -32,7 +31,7 @@ public class SparkBlockingTreeUtil extends BlockingTreeUtil<SparkSession, Datase
 
     public static final Log LOG = LogFactory.getLog(SparkBlockingTreeUtil.class);
     protected SparkSession spark;
-    
+
     public SparkBlockingTreeUtil(SparkSession s, PipeUtilBase pipeUtil) {
         this.spark = s;
         setPipeUtil(pipeUtil);
@@ -41,33 +40,30 @@ public class SparkBlockingTreeUtil extends BlockingTreeUtil<SparkSession, Datase
     @Override
     public ZFrame<Dataset<Row>, Row, Column> getBlockHashes(ZFrame<Dataset<Row>, Row, Column> testData,
             Tree<Canopy<Row>> tree) {
-            Dataset<Row> retDF = testData.df().map(new SparkBlockFunction(tree), Encoders.row(
-                    appendHashCol(testData.df().schema())));
-            return new SparkFrame(retDF);
+        Dataset<Row> retDF = testData.df().map(new SparkBlockFunction(tree), Encoders.row(
+                appendHashCol(testData.df().schema())));
+        return new SparkFrame(retDF);
     }
 
     public StructType appendHashCol(StructType s) {
-        StructType retSchema = SchemaUtils.appendColumn(s, ColName.HASH_COL, DataTypes.IntegerType, false);
+        StructType retSchema = s.add(ColName.HASH_COL, DataTypes.LongType, false);
         LOG.debug("returning schema after step 1 is " + retSchema);
         return retSchema;
-}
+    }
 
-
-
-
-@Override 
-public ZFrame<Dataset<Row>, Row, Column> getTreeDF(byte[] blockingTree){
+    @Override
+    public ZFrame<Dataset<Row>, Row, Column> getTreeDF(byte[] blockingTree){
         StructType schema = DataTypes.createStructType(new StructField[] { DataTypes.createStructField("BlockingTree", DataTypes.BinaryType, false) });
         List<Row> objList = new ArrayList<Row>();
         objList.add(RowFactory.create(blockingTree));
         Dataset<Row> df = spark.sqlContext().createDataFrame(objList, schema).toDF().coalesce(1);
         return new SparkFrame(df);
-}
+    }
 
 
-/* 
-@Override
-public Tree<Canopy<Row>> readBlockingTree(Arguments args) throws Exception, ZinggClientException {
+    /*
+    @Override
+    public Tree<Canopy<Row>> readBlockingTree(Arguments args) throws Exception, ZinggClientException {
         PipeUtilBase<SparkSession, Dataset<Row>, Row, Column> pu = getPipeUtil();
         ZFrame<Dataset<Row>, Row, Column> tree = pu.read(false, 1, false, pu.getBlockingTreePipe(args));
         tree.show();
@@ -77,15 +73,15 @@ public Tree<Canopy<Row>> readBlockingTree(Arguments args) throws Exception, Zing
         LOG.warn("byte array back is " + byteArrayBack);
         blockingTree =  (Tree<Canopy<Row>>) Util.revertObjectFromByteArray(byteArrayBack);
         return blockingTree;
-}
-*/
+    }
+    */
 
-@Override
-public Block<Dataset<Row>, Row, Column, DataType> getBlock(ZFrame<Dataset<Row>, Row, Column> sample,
-                                                           ZFrame<Dataset<Row>, Row, Column> positives,
-                                                           ListMap<DataType, HashFunction<Dataset<Row>, Row, Column, DataType>> hashFunctions,
-                                                           long blockSize, IArguments arguments) {
+    @Override
+    public Block<Dataset<Row>, Row, Column, DataType> getBlock(ZFrame<Dataset<Row>, Row, Column> sample,
+                                                            ZFrame<Dataset<Row>, Row, Column> positives,
+                                                            ListMap<DataType, HashFunction<Dataset<Row>, Row, Column, DataType>> hashFunctions,
+                                                            long blockSize, IArguments arguments) {
         // TODO Auto-generated method stub
         return new SparkBlock(sample, positives, hashFunctions, blockSize, new DefaultFieldDefinitionStrategy<Row>());
-}
+    }
 }

@@ -91,7 +91,7 @@ Zingg ships with a pre-trained model for FEBRL under the models folder in the re
 
 <summary><strong>What happens after this?</strong></summary>
 
-Coingratulations! You just experience Zingg uses a pre-trained model on a sample dataset. In a real implementation, you would:
+Congratulations! You just experience Zingg using a pre-trained model on a sample dataset. In a real implementation, you would:
 
 1. Connect your own data using Zingg pipes.
 2. Define the fields you want to match on and choose a match type for each.
@@ -105,6 +105,10 @@ The Quick Start page walks you through this full workflow on your own platform u
 As long as your input columns and field types are not changing, the same model works - you do not need to retrain. If you change a match type, you can add more labeled pairs on top of existing training data.
 
 </details>
+
+{% hint style="success" icon="right-long" %}
+Want your AI coding agent to run this on your own data? See [Agentic Entity Resolution](agentic-entity-resolution.md).
+{% endhint %}
 
 {% hint style="warning" icon="right-long" %}
 Enterprise adds persistent identity with Zingg ID, incremental matching, and production-grade notebooks. [Talk to us about Enterprise](https://www.zingg.ai/company/contact/contact)

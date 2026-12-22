@@ -46,7 +46,7 @@ Create a JSON file where each element is an array of equivalent values. The firs
 
 #### **Three rules your mapping file must follow**
 
-<table><thead><tr><th width="236.6796875">Rule</th><th>Why it matters</th></tr></thead><tbody><tr><td>First value is canonical</td><td>All variants in the array map to the first value in the output. <code>["Chief Executive Officer", "CEO"]</code> → output will always say "Chief Executive Officer". Order your arrays with the canonical form first.</td></tr><tr><td>Lookup is case-insensitive</td><td>"CEO", "ceo", and "Ceo" all match the same entry. You do not need separate entries for casing variants.</td></tr><tr><td>Rows must be disjoint</td><td>A string must not appear in two different arrays. If "CEO" appears in two separate canonical groups, Zingg's behaviour is undefined. Each value belongs to exactly one canonical group.</td></tr></tbody></table>
+<table><thead><tr><th width="227.5078125">Rule</th><th>Why it matters</th></tr></thead><tbody><tr><td>First value is canonical</td><td>All variants in the array map to the first value in the output. <code>["Chief Executive Officer", "CEO"]</code> → output will always say "Chief Executive Officer". Order your arrays with the canonical form first.</td></tr><tr><td>Lookup is case-insensitive</td><td>"CEO", "ceo", and "Ceo" all match the same entry. You do not need separate entries for casing variants.</td></tr><tr><td>Rows must be disjoint</td><td>A string must not appear in two different arrays. If "CEO" appears in two separate canonical groups, Zingg's behaviour is undefined. Each value belongs to exactly one canonical group.</td></tr></tbody></table>
 
 {% hint style="info" icon="right-long" %}
 Place your mapping JSON file in the directory from which you are executing Zingg. Reference it by base filename (without the `.json` extension) in your configuration. For example, a file named `jobtitles.json` is referenced as `jobtitles`.
@@ -112,7 +112,30 @@ Use `STANDARDISE_<basename>` to reference a mapping file named `<basename>.json`
 {% endtab %}
 
 {% tab title="Enterprise Snowflake" %}
-**CONTENT FOR THIS SECTION TO BE PROVIDED BY SONAL LATER**
+#### Configure postprocessing
+
+Add `postProcessors` to the field in your Zingg configuration JSON file. Use `STANDARDISE_<basename>` to reference a mapping file named `<basename>.json`.
+
+```json
+{
+  "fieldDefinition": [
+    {
+      "fieldName": "id",
+      "matchType": "dont_use",
+      "dataType": "string",
+      "primaryKey": true
+    },
+    {
+      "fieldName": "job_title",
+      "matchType": "fuzzy",
+      "dataType": "string",
+      "postProcessors": "STANDARDISE_jobtitles"
+    }
+  ]
+}
+```
+
+Then run `match` or `runIncremental` as usual.
 {% endtab %}
 {% endtabs %}
 

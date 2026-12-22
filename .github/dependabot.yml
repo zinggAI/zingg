@@ -9,6 +9,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # --- provided scope: supplied by the Spark runtime, not shipped by Zingg ---
+      - dependency-name: "org.apache.spark:*"
+      - dependency-name: "org.scala-lang:*"
 
   - package-ecosystem: "pip"
     directory: "/python"
@@ -19,3 +23,5 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    
+    
