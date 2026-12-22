@@ -6,12 +6,22 @@
 version: 2
 updates:
   - package-ecosystem: "maven"
-    directories:
-      - "/**" # cover the root + all Maven submodules (common/*, spark/*, ...)
+    directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
     ignore:
       # --- provided scope: supplied by the Spark runtime, not shipped by Zingg ---
       - dependency-name: "org.apache.spark:*"
       - dependency-name: "org.scala-lang:*"
+
+  - package-ecosystem: "pip"
+    directory: "/python"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    
+    
