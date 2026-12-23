@@ -31,7 +31,7 @@ public class TestSparkBlockingTreeUtilSchema {
 		assertEquals("fname", withHash.fields()[1].name());
 		StructField hash = withHash.fields()[2];
 		assertEquals(ColName.HASH_COL, hash.name());
-		assertEquals(DataTypes.IntegerType, hash.dataType());
+		assertEquals(DataTypes.LongType, hash.dataType());
 		assertFalse(hash.nullable());
 		// input schema is left unchanged
 		assertEquals(2, schema.fields().length);
