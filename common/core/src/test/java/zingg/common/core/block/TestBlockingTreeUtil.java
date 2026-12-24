@@ -23,7 +23,6 @@ import zingg.common.core.util.HashUtil;
 import zingg.common.core.util.Heuristics;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
@@ -146,17 +145,36 @@ public abstract class TestBlockingTreeUtil<S, D, R, C, T> {
             return false;
         }
 
-        Iterator<Tree<Canopy<R>>> canopyIterator1 = node1.getSubTrees().iterator();
-        Iterator<Tree<Canopy<R>>> canopyIterator2 = node2.getSubTrees().iterator();
-
+        // the sub-trees come in the iteration order of a HashMap-backed ListMap (Canopy.getCanopies), which can
+        // differ between two independently built trees, so pair each sub-tree with the sub-tree of the other tree
+        // that has the same function, context and hash instead of pairing them by position
+        List<Tree<Canopy<R>>> unmatched = new ArrayList<>(node2.getSubTrees());
         boolean isEqual = true;
 
         //recurse through sub-trees
-        while (canopyIterator1.hasNext() && canopyIterator2.hasNext()) {
-            isEqual &= dfsSameTreeValidation(canopyIterator1.next(), canopyIterator2.next(), depth + 1);
+        for (Tree<Canopy<R>> subTree1 : node1.getSubTrees()) {
+            Tree<Canopy<R>> match = null;
+            for (Tree<Canopy<R>> subTree2 : unmatched) {
+                if (isSameNode(subTree1, subTree2)) {
+                    match = subTree2;
+                    break;
+                }
+            }
+            if (match == null) {
+                return false;
+            }
+            unmatched.remove(match);
+            isEqual &= dfsSameTreeValidation(subTree1, match, depth + 1);
         }
 
         return isEqual;
+    }
+
+    private boolean isSameNode(Tree<Canopy<R>> node1, Tree<Canopy<R>> node2) {
+        if (node1 == null || node2 == null) {
+            return node1 == node2;
+        }
+        return performValidationOnNode1AndNode2(node1, node2);
     }
 
 
