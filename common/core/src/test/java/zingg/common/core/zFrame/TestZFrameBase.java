@@ -18,6 +18,7 @@ import zingg.common.core.zFrame.model.PersonMixed;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +87,10 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInZFrame = new ArrayList<String>();
         Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
         Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
+        // Class.getFields() and the schema's getDeclaredFields() are separate reflection calls whose order the JDK
+        // does not specify, so compare the column names without depending on their order
+        Collections.sort(fieldsInTestData);
+        Collections.sort(fieldsInZFrame);
         assertEquals(fieldsInTestData, fieldsInZFrame,
                 "Columns of sample data and zFrame are not equal");
     }
@@ -202,7 +207,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInZFrame = new ArrayList<String>();
         List<String> fieldsInTestData = new ArrayList<String>();
         Arrays.stream(zFrame.drop("recid").fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.remove("recid");
 
         assertEquals(fieldsInTestData, fieldsInZFrame, "Fields in zFrame and sample data doesn't match");
@@ -216,7 +223,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInZFrame = new ArrayList<String>();
         List<String> fieldsInTestData = new ArrayList<String>();
         Arrays.stream(zFrame.drop("recid", "surname", "postcode").fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.remove("recid");
         fieldsInTestData.remove("surname");
         fieldsInTestData.remove("postcode");
@@ -302,7 +311,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInTestData = new ArrayList<String>();
         List<String> fieldsInZFrame = new ArrayList<String>();
         Arrays.stream(zFrameWithAddedColumn.fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.add(newCol);
 
         //Assert on columns
@@ -326,7 +337,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInTestData = new ArrayList<String>();
         List<String> fieldsInZFrame = new ArrayList<String>();
         Arrays.stream(zFrameWithAddedColumn.fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.add(newCol);
 
         //Assert on columns
@@ -350,7 +363,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInTestData = new ArrayList<String>();
         List<String> fieldsInZFrame = new ArrayList<String>();
         Arrays.stream(zFrameWithAddedColumn.fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.add(newCol);
 
         //Assert on columns
@@ -374,7 +389,9 @@ public abstract class TestZFrameBase<S, D, R, C> {
         List<String> fieldsInTestData = new ArrayList<String>();
         List<String> fieldsInZFrame = new ArrayList<String>();
         Arrays.stream(zFrameWithAddedColumn.fields()).iterator().forEachRemaining(fieldZ -> fieldsInZFrame.add(fieldZ.getName()));
-        Arrays.stream(Person.class.getFields()).sequential().forEach(fieldS -> fieldsInTestData.add(fieldS.getName()));
+        // the expected columns come from the frame's own schema: a separate Class.getFields() call may return the
+        // fields in a different order (the JDK does not specify one)
+        Arrays.stream(zFrame.fields()).iterator().forEachRemaining(fieldZ -> fieldsInTestData.add(fieldZ.getName()));
         fieldsInTestData.add(newCol);
 
         //Assert on columns
