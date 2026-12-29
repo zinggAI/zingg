@@ -17,7 +17,8 @@ public class FloatSimilarityFunction extends SimFunction<Float> {
 		if (first == null || first.isNaN()) return 1d;
 		if (second == null || second.isNaN()) return 1d;
 		//we want similarity, hence we subtract from 1 so that closer values have higher score
-		double score = 1 - (Math.abs(first-second))/(1.0+first + second);
+		//absolute values keep the divisor positive, so that the score stays between 0 and 1 for negative numbers too
+		double score = 1 - (Math.abs(first-second))/(1.0 + Math.abs(first) + Math.abs(second));
 		LOG.debug(" DoubleSim bw " + first + " and second " + second + " is "
 		 + score);
 		return score;
