@@ -1,0 +1,52 @@
+{
+	"trainingSamples" : [{
+		"name":"training",
+		"format":"csv",
+		"props": {
+			"path": "zingg/spark/core/executor/negativenumbers/training.csv",
+			"delimiter": ",",
+			"header":false
+		},
+		"schema": "z_cluster string, z_isMatch integer, id string, name string, latitude double, longitude double"
+	}],
+	"fieldDefinition":[
+		{
+			"fieldName" : "id",
+			"matchType" : "dont_use",
+			"fields" : "id",
+			"dataType": "string"
+		},
+		{
+			"fieldName" : "name",
+			"matchType" : "fuzzy",
+			"fields" : "name",
+			"dataType": "string"
+		},
+		{
+			"fieldName" : "latitude",
+			"matchType" : "fuzzy",
+			"fields" : "latitude",
+			"dataType": "double"
+		},
+		{
+			"fieldName" : "longitude",
+			"matchType" : "fuzzy",
+			"fields" : "longitude",
+			"dataType": "double"
+		}
+	],
+	"data" : [{
+		"name":"test",
+		"format":"csv",
+		"props": {
+			"path": "zingg/spark/core/executor/negativenumbers/test.csv",
+			"delimiter": ",",
+			"header":false
+		},
+		"schema": "id string, name string, latitude double, longitude double"
+	}],
+	"labelDataSampleSize" : 0.5,
+	"numPartitions":4,
+	"modelId": "negativenumbers",
+	"collectMetrics": false
+}
